@@ -1,0 +1,70 @@
+name: Build DSH Workbench for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [desktop-agent]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workbench-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 180
+    env:
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - name: Enable Windows symlinks before checkout
+        shell: pwsh
+        run: |
+          reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          git config --global core.symlinks true
+          git config --global core.longpaths true
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v5.0.0
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build and verify the unsigned Windows x64 installer
+        run: pnpm run package:desktop:win:x64:unsigned
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: DSH-Workbench-Windows-x64
+          path: apps/desktop/.desktop-build/targets/win-x64/unsigned-artifacts/*.exe
+          if-no-files-found: error
+          include-hidden-files: true
+          compression-level: 0
+
+  portable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DSH_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v5.0.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build:artifacts
+      - run: node apps/desktop/companion/package-windows.mjs --out DSH-Workbench-win-x64.zip
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: DSH-Workbench-Windows-x64-portable
+          path: DSH-Workbench-win-x64.zip
+          if-no-files-found: error
+          compression-level: 0
