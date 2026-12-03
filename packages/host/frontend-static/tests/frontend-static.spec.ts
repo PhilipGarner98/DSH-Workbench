@@ -82,6 +82,7 @@ async function loadComposition(): Promise<Context> {
     "  name: '@deepseek-ai/dsh-host-frontend-static'",
     '  config:',
     `    distIndex: '${distIndex}'`,
+    "    indexRoutes: ['/tasks', '/settings/models']",
     '',
   ].join('\n'))
 
@@ -204,6 +205,13 @@ describe('real Loader composition', () => {
     if ('rejection' in admission) throw new Error('token provider refused its issued Cookie')
     expect(admission.peer).not.toBe(loaded.connection.browserPeer)
     expect(renderedFor).toEqual([admission.peer, admission.peer, admission.peer, admission.peer])
+    for (const [path, documentBase] of [['/tasks', './'], ['/settings/models', '../']] as const) {
+      expect((await request(port, path)).status).toBe(401)
+      const got = await request(port, path, authenticated())
+      expect(got.status).toBe(200)
+      expect(got.body).toContain(`<base href="${documentBase}">`)
+      expect(renderedFor.at(-1)).toBe(admission.peer)
+    }
     offRows()
     expect(await request(port, '/', authenticated({ method: 'HEAD' }))).toEqual({
       status: 200,
