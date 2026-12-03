@@ -1,0 +1,69 @@
+@import './web/components/dialog.css';
+@import './web/components/workspace-command.css';
+@import './web/styles.css';
+@import './web/components/tabs.css';
+@import './web/components/message-actions.css';
+@import './web/components/action-card.css';
+@import './web/components/schedule-run.css';
+@import './web/components/model-failure.css';
+@import './web/components/telegram-chat-link.css';
+@import './web/components/private-entry.css';
+@import './web/components/app-discovery-dialog.css';
+@import './web/components/composer.css';
+@import './web/pages/chat.css';
+@import './web/theme.css';
+@import './web/pages/secondary-pages.css';
+@import './web/pages/apps.css';
+@import './web/components/integration-card.css';
+@import './web/components/app-connection-dialog.css';
+@import './web/pages/channels.css';
+@import './web/pages/tasks.css';
+@import './web/pages/memory.css';
+@import './web/pages/usage.css';
+@import './web/pages/plan-controls.css';
+@import './web/components/emoji-picker.css';
+@import './web/components/attachment-images.css';
+@import './web/components/attachment-card.css';
+@import './web/components/artifact-drawer.css';
+@import './web/components/trace-drawer.css';
+@import './web/components/n8n-canvas.css';
+@import './web/components/vault-details.css';
+@import './web/pages/browser.css';
+@import './web/pages/privacy.css';
+@import './web/pages/onboarding/onboarding.css';
+@import './web/pages/onboarding/steps/welcome.css';
+@import './web/pages/onboarding/steps/brain.css';
+@import './web/pages/onboarding/steps/about.css';
+@import './web/pages/onboarding/steps/join.css';
+@import './web/pages/onboarding/steps/notifications.css';
+@import './web/pages/onboarding/steps/personal-connection.css';
+@import './web/components/app-account-manager.css';
+@import './web/components/whatsapp-setup.css';
+@import './web/components/account-settings.css';
+@import './web/components/data-sharing.css';
+@import './web/components/time-picker.css';
+@import './web/components/voice-settings.css';
+@import './web/components/feedback.css';
+@import './web/components/desktop-update-toast.css';
+@import './web/components/survey-card.css';
+@import './web/components/editor-formatting.css';
+@import './web/components/feedback-attachments.css';
+@import './web/components/feedback-diagnostics.css';
+@import './web/components/telegram-setup.css';
+@import './web/components/models.css';
+@import './web/components/connect-row.css';
+@import './web/components/search-picker.css';
+@import './web/components/sidebar-unread.css';
+@import './web/components/sidebar-toggle.css';
+@import './web/components/action-menu.css';
+@import './web/components/tooltip.css';
+.workbench-settings { width: min(100%, 840px); margin-inline:auto; padding:24px clamp(16px,5vw,56px); overflow:auto; }
+.workbench-setting { padding-block:24px; border-bottom:1px solid var(--border); display:grid; gap:10px; }
+.workbench-setting :is(label,h2) { font:600 16px var(--font-sans); margin:0; }
+.workbench-setting select { appearance:auto; color:var(--foreground); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px 12px; max-width:32rem; }
+.workbench-setting small { color:var(--muted-foreground); overflow-wrap:anywhere; }
+.workbench-actions, .workbench-task-heading { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.workbench-task-heading { padding:8px 16px; }
+
+:root[data-desktop="true"] { --desktop-titlebar-height: 36px; }
+:root[data-desktop="true"] .workbench-task-heading { margin-top: var(--desktop-titlebar-height); }
