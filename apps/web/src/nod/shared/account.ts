@@ -40,4 +40,4 @@ export interface AccountUpdate {
   teamBotsDismissed?: true;
 }
 
-export type AccountPreferences = Preferences;
+export type AccountPreferences = Preferences & { revision?: number };

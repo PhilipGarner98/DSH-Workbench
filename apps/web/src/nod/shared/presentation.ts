@@ -25,7 +25,7 @@ const url = text(2048)
 const actionUrl = text(2048)
   .refine((value) => Boolean(appPagePath(value.trim()) || publicActionUrl(value.trim())), {
     message:
-      'Use a public HTTPS link without credentials, auth paths or sensitive query tokens, or an allowed Nod page path.',
+      'Use a public HTTPS link without credentials, auth paths or sensitive query tokens, or an allowed Steve page path.',
   })
   .transform((value) => appPagePath(value.trim()) ?? publicActionUrl(value.trim())!);
 const common = {
@@ -293,7 +293,7 @@ const itemsInput = z.strictObject({
         image: z
           .union([photo, url])
           .describe(
-            'For a product, stay, venue or place: its public page or image URL. Nod adds the picture.',
+            'For a product, stay, venue or place: its public page or image URL. Steve adds the picture.',
           )
           .optional(),
       }),
@@ -439,10 +439,10 @@ const factsPresentation = z.strictObject({
         .describe('Button label, e.g. View booking, Open cart, View order, Open Scheduled.')
         .optional(),
       url: actionUrl.describe(
-        'Public HTTPS link or allowed Nod page path (e.g. /tasks, /vault) where the owner can inspect or confirm the result.',
+        'Public HTTPS link or allowed Steve page path (e.g. /tasks, /vault) where the owner can inspect or confirm the result.',
       ),
     })
-    .describe('Primary link to open and verify the result on its site or in Nod.')
+    .describe('Primary link to open and verify the result on its site or in Steve.')
     .optional(),
   note: text(220)
     .describe('One short line of context not already in the title; omit if redundant.')
@@ -460,7 +460,7 @@ const comparePresentation = z.strictObject({
           sub: text(60).describe('One short line under the name, e.g. the price.').optional(),
           image: z
             .union([photo, url])
-            .describe('A direct https photo of it you saw. Nod adds the picture.')
+            .describe('A direct https photo of it you saw. Steve adds the picture.')
             .optional(),
           url: url.describe('Its own public product or listing page.').optional(),
         }),
