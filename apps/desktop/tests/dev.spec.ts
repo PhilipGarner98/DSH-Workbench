@@ -81,3 +81,27 @@ it.each(['darwin', 'win32'] as const)('reports a native build failure and still 
   expect(warnings[0]![0]).toContain('build:native exited with 1')
   expect(calls.at(-1)![0]).toBe(platform === 'darwin' ? 'fixture-macos-launcher' : 'fixture-electron')
 })
+
+it('waits for the workspace build before importing helpers that use compiled packages', async () => {
+  const afterBuild = () => expect(vi.mocked(spawn).mock.calls.map(call => call[1]))
+    .toContainEqual(['fixture-pnpm.cjs', 'run', 'build:artifacts'])
+  vi.doMock('../scripts/development-project.ts', () => {
+    afterBuild()
+    return { prepareDevelopmentProject: vi.fn() }
+  })
+  vi.doMock('../scripts/prepare-primary-runtime.ts', () => {
+    afterBuild()
+    return { preparePrimaryRuntime: vi.fn() }
+  })
+  vi.doMock('../scripts/development-state.ts', () => {
+    afterBuild()
+    return { prepareDevelopmentState: () => ({ home: 'fixture-home', userData: 'fixture-user' }) }
+  })
+  try {
+    await develop('win32')
+  } finally {
+    vi.doUnmock('../scripts/development-project.ts')
+    vi.doUnmock('../scripts/prepare-primary-runtime.ts')
+    vi.doUnmock('../scripts/development-state.ts')
+  }
+})

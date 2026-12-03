@@ -1,10 +1,14 @@
 [
   {
-    "label": "About DeepSeek Harness",
+    "label": "About DSH Workbench",
     "role": "about"
   },
   {
     "type": "separator"
+  },
+  {
+    "label": "Change computer…",
+    "enabled": true
   },
   {
     "id": "dsh-settings-open",
@@ -32,7 +36,7 @@
   },
   {
     "role": "hide",
-    "label": "Hide DeepSeek Harness"
+    "label": "Hide DSH Workbench"
   },
   {
     "role": "hideOthers",
@@ -47,6 +51,6 @@
   },
   {
     "role": "quit",
-    "label": "Quit DeepSeek Harness"
+    "label": "Quit DSH Workbench"
   }
 ]

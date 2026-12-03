@@ -12,6 +12,8 @@
     "**/.doc-typecheck-*/**",
     "**/.node-next-types-*/**",
     "website/.generated/**",
+    "apps/web/src/nod/web/**",
+    "apps/web/src/nod/shared/**",
     "vendor/**",
     "native/**",
     "**/*.js",
