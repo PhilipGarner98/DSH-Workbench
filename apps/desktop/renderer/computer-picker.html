@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+  <title></title>
+  <link rel="stylesheet" href="computer-picker.css">
+  <script defer src="computer-picker.js"></script>
+</head>
+<body><main>
+  <h1 id="title"></h1>
+  <section id="local-choice" hidden>
+    <button id="local" type="button"></button><p id="local-hint"></p>
+  </section>
+  <form>
+    <label id="label" for="address"></label>
+    <input id="address" type="password" inputmode="url" autocomplete="off" spellcheck="false" aria-describedby="hint">
+    <p id="hint"></p>
+    <button id="remote" type="submit"></button>
+    <p id="server-hint"></p>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+</main></body>
+</html>
