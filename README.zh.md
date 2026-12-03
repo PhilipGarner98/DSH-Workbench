@@ -1,6 +1,23 @@
-# DeepSeek Harness
+# DSH Workbench
 
 [English](README.md) | 中文
+
+DSH Workbench 是一款 Windows 桌面应用，将 n8n 的 Nod 界面与 DeepSeek Harness 0.2.3-alpha.3 运行时结合。可在应用中聊天、查看任务和计划、管理 Harness 插件，并查看令牌用量。智能体可以在 Windows 本机或独立的 Linux 主机上运行。
+
+**[下载 Windows 应用](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/workbench-v0.2.3-alpha.3-nod.1/DSH-Workbench-win-x64.zip)** · [Linux 主机安装包](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/workbench-v0.2.3-alpha.3-nod.1/dsh-workbench-nuc-linux-x64.tar.gz) · [完整应用源码](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/workbench-v0.2.3-alpha.3-nod.1/DSH-Workbench-source.zip) · [发行说明](https://github.com/PhilipGarner98/DSH-Workbench/releases/tag/workbench-v0.2.3-alpha.3-nod.1)
+
+将 Windows ZIP 解压到单独目录，运行 `DSH Workbench.exe`。选择 **Använd den här datorn** 在本机运行；如需使用远程 Linux 主机，请先安装相应版本的主机包，然后选择 **Anslut till server**。
+
+默认分支包含上游 alpha 版本和本发行入口。发行附件中的源码 ZIP 包含完整的 Workbench 源码。如需在克隆的仓库中查看完整开发分支及其提交历史，请在仓库根目录运行以下命令。
+
+```sh
+git fetch ./desktop-agent.bundle refs/heads/desktop-agent:refs/heads/desktop-agent
+git switch desktop-agent
+```
+
+Workbench 源码提交为 `27193741fbafeae415dd86a63f2a6616670552a6`。
+
+## DeepSeek Harness 上游项目
 
 DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 

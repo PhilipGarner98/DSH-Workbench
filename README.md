@@ -1,6 +1,23 @@
-# DeepSeek Harness
+# DSH Workbench
 
 English | [中文](README.zh.md)
+
+DSH Workbench is a Windows desktop app combining the Nod frontend from n8n with the DeepSeek Harness 0.2.3-alpha.3 runtime. Open the Windows app to chat, follow tasks and schedules, manage Harness plugins or view token usage. The agent can run on Windows or on a separate Linux host.
+
+**[Download the Windows app](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/workbench-v0.2.3-alpha.3-nod.1/DSH-Workbench-win-x64.zip)** · [Linux host kit](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/workbench-v0.2.3-alpha.3-nod.1/dsh-workbench-nuc-linux-x64.tar.gz) · [Full application source](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/workbench-v0.2.3-alpha.3-nod.1/DSH-Workbench-source.zip) · [Release notes](https://github.com/PhilipGarner98/DSH-Workbench/releases/tag/workbench-v0.2.3-alpha.3-nod.1)
+
+Extract the Windows ZIP into its own folder and launch `DSH Workbench.exe`. Select **Använd den här datorn** to run locally. For a remote Linux host, update its matching host kit and select **Anslut till server**.
+
+The default branch contains the upstream alpha and this release entry. The attached source ZIP contains the complete Workbench checkout. To load the full application branch and its commit history into your clone, run these commands from the repository root.
+
+```sh
+git fetch ./desktop-agent.bundle refs/heads/desktop-agent:refs/heads/desktop-agent
+git switch desktop-agent
+```
+
+Workbench's source commit is `27193741fbafeae415dd86a63f2a6616670552a6`.
+
+## DeepSeek Harness upstream
 
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
