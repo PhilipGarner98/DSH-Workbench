@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { clientBuildEnvironmentDefines } from '../../scripts/client-build-environment.ts'
 import { productWebBundleIsolation } from './product-isolation.ts'
 import { katexWoff2Fonts } from './katex-fonts.ts'
@@ -86,7 +87,7 @@ function emitPreviewPage(): Plugin {
     writeBundle() { written = true },
     async closeBundle() {
       if (!write || !written || bootstrapFile === undefined) return
-      const page = await readFile(resolve(outputDirectory, 'index.html'), 'utf8')
+      const page = (await readFile(resolve(outputDirectory, 'index.html'), 'utf8')).replace('<base href="/" />', '')
       const anchor = page.indexOf('<script type="module"')
       if (anchor === -1) throw new Error('vite: built index.html lost its module entry tag')
       const tag = `<script type="module" crossorigin src="./${bootstrapFile}"></script>`
@@ -171,14 +172,15 @@ export default defineConfig({
   // directory, and the served index resolves identically from the site root.
   base: './',
   plugins: [
-    rejectStandaloneServe(), clientDocumentTitle(), brandFontLicense(), katexWoff2Fonts(), react(), emitPreviewPage(),
+    rejectStandaloneServe(), clientDocumentTitle(), brandFontLicense(), katexWoff2Fonts(), tailwindcss(), react(), emitPreviewPage(),
     productWebBundleIsolation(src('../..'), src('.')),
   ],
   build: {
     // The worker bootstrap holds its page at top-level await; Vite's default
     // `modules` target (es2020-era) rejects that syntax.
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: process.env.DSH_WEB_SOURCEMAPS !== '0',
+    reportCompressedSize: false,
     rollupOptions: {
       input: {
         index: src('./index.html'),
