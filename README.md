@@ -8,14 +8,13 @@ DSH Workbench is a Windows desktop app combining the Nod frontend from n8n with 
 
 Extract the Windows ZIP into its own folder and launch `DSH Workbench.exe`. Select **Använd den här datorn** to run locally. For a remote Linux host, update its matching host kit and select **Anslut till server**.
 
-The default branch contains the upstream alpha and this release entry. The attached source ZIP contains the complete Workbench checkout. To load the full application branch and its commit history into your clone, run these commands from the repository root.
+The complete Workbench source is on the [desktop-agent branch](https://github.com/PhilipGarner98/DSH-Workbench/tree/desktop-agent). The [Swedish guide](https://github.com/PhilipGarner98/DSH-Workbench/blob/desktop-agent/WORKBENCH.sv.md) covers installation, plugins and running from source.
 
 ```sh
-git fetch ./desktop-agent.bundle refs/heads/desktop-agent:refs/heads/desktop-agent
-git switch desktop-agent
+git clone --branch desktop-agent https://github.com/PhilipGarner98/DSH-Workbench.git
 ```
 
-Workbench's source commit is `27193741fbafeae415dd86a63f2a6616670552a6`.
+The release was built from commit `27193741fbafeae415dd86a63f2a6616670552a6`. The attached Git bundle preserves that commit and its history.
 
 ## DeepSeek Harness upstream
 

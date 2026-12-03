@@ -8,14 +8,13 @@ DSH Workbench 是一款 Windows 桌面应用，将 n8n 的 Nod 界面与 DeepSee
 
 将 Windows ZIP 解压到单独目录，运行 `DSH Workbench.exe`。选择 **Använd den här datorn** 在本机运行；如需使用远程 Linux 主机，请先安装相应版本的主机包，然后选择 **Anslut till server**。
 
-默认分支包含上游 alpha 版本和本发行入口。发行附件中的源码 ZIP 包含完整的 Workbench 源码。如需在克隆的仓库中查看完整开发分支及其提交历史，请在仓库根目录运行以下命令。
+完整的 Workbench 源码位于 [desktop-agent 分支](https://github.com/PhilipGarner98/DSH-Workbench/tree/desktop-agent)。[瑞典语指南](https://github.com/PhilipGarner98/DSH-Workbench/blob/desktop-agent/WORKBENCH.sv.md)介绍安装、插件和从源码运行的方法。
 
 ```sh
-git fetch ./desktop-agent.bundle refs/heads/desktop-agent:refs/heads/desktop-agent
-git switch desktop-agent
+git clone --branch desktop-agent https://github.com/PhilipGarner98/DSH-Workbench.git
 ```
 
-Workbench 源码提交为 `27193741fbafeae415dd86a63f2a6616670552a6`。
+此版本由提交 `27193741fbafeae415dd86a63f2a6616670552a6` 构建。附件中的 Git bundle 保留了该提交及其历史记录。
 
 ## DeepSeek Harness 上游项目
 
