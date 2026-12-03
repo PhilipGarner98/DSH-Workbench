@@ -1,6 +1,8 @@
-# DeepSeek Harness
+# DSH Workbench
 
 [English](README.md) | 中文
+
+DSH Workbench 将 n8n 的 Nod 桌面界面与 DeepSeek Harness 0.2.3-alpha.3 运行时结合。应用打开 Nod 的聊天和任务视图，所选的 Windows 或 Linux 主机使用 Harness 运行会话、工具、插件与模型请求。关闭 Windows 应用后，远程主机可以继续执行任务。[瑞典语安装指南](WORKBENCH.sv.md)。
 
 DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 
@@ -18,31 +20,16 @@ DeepSeek Harness 处于 _开发者预览_ 阶段，正在快速迭代。**未来
 
 ## 运行
 
-### 通过 `npm` 运行
-
-安装 `Node.js`，然后运行：
-
-```sh
-npx @deepseek-ai/dsh web
-```
-
-该命令默认会在 `http://127.0.0.1:3080` 启动 Web UI，本机启动时还会用默认浏览器打开页面。通过 SSH 启动时只打印宿主机 URL，因为本地转发地址由 SSH 客户端或编辑器持有。传入 `--no-open` 可仅运行服务器而不打开浏览器。详见 [Web UI 指南](docs/user/guide/index.zh.md)。
-
 <a id="run-from-source"></a>
 
-### 从源码运行
+### 启动桌面分支
 
-如需从仓库源码运行：
+从本分支的检出目录运行以下命令，使用 Node.js 24.22.3 和 pnpm 11.28.5。
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
+pnpm install --frozen-lockfile
+pnpm run dev:desktop
 ```
-
-`pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
 
 ## 社区与支持
 
