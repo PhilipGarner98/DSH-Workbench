@@ -1,0 +1,14 @@
+DSH Workbench för Windows 11 x64
+
+Packa upp hela ZIP-filen i en egen mapp och öppna DSH Workbench.exe.
+
+Appen öppnar Nod med DeepSeek Harness som motor. Har du använt en tidigare version av Workbench på samma Windows-konto hittar appen din tidigare dator, dina konversationer och de installerade tilläggen.
+
+Kör på Windows
+Välj Använd den här datorn. Vid första starten behöver appen internet för att hämta de versionslåsta Harness-paketen. Modell, nycklar och plugins konfigurerar du i appen. Lägg arbetsfilerna i den arbetsyta du vill använda. Agenten körs så länge appen är igång.
+
+Kör på en Linux-NUC
+Uppdatera även värdpaketet på din NUC om den redan kör Workbench. Värden levererar både gränssnittet och agenten. Följ avsnittet ”Uppdatera en befintlig NUC” i NUC-paketets README.md.
+Starta agentvärden på Linux-datorn enligt anvisningarna i NUC-paketet. Dubbelklicka sedan på Connect-to-NUC.cmd, ange värdens SSH-adress och logga in. Låt terminalfönstret vara öppet medan du använder appen. Välj Anslut till server i DSH Workbench och klistra in hela inloggningslänken från terminalfönstret. Har du redan en HTTPS-adress till värden kan du använda den direkt.
+
+Servern äger då konversationerna, schemat, arbetsfilerna och sina plugins. Uppgifterna kan fortsätta när du stänger Windows-appen. Med Ctrl+Shift+K kan du välja en annan dator.
