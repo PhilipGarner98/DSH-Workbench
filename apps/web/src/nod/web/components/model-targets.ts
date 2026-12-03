@@ -18,7 +18,7 @@ export const workUsagePath = '/api/usage/work';
 export const kindNames: Record<WorkKind, string> = {
   chat: 'chat',
   schedule: 'schedules',
-  background: 'Nod’s own work',
+  background: 'Steve’s own work',
 };
 
 export function modelOf(data: ModelsResponse, choice: ModelSelection | null | undefined) {
@@ -59,7 +59,7 @@ export function laneTarget(
 ): ModelTarget {
   const value = data.routes?.[lane] ?? null;
   return {
-    title: lane === 'schedule' ? 'Model for schedules' : 'Model for work Nod starts on its own',
+    title: lane === 'schedule' ? 'Model for schedules' : 'Model for work Steve starts on its own',
     value: value === 'light' ? value : kept(data, value),
     defaults: [
       { value: null, label: 'The same model', model: data.selection },

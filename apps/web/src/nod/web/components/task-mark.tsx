@@ -1,3 +1,5 @@
+import { SteveAvatar } from './brand';
+
 export function TaskMark({
   status,
   size = 19,
@@ -5,6 +7,13 @@ export function TaskMark({
   status: 'working' | 'needs_you' | 'done';
   size?: number;
 }) {
+  if (status === 'working') {
+    return (
+      <span className="task-mark" role="img" aria-label="Working">
+        <SteveAvatar size={size} mode="thinking" />
+      </span>
+    );
+  }
   return (
     <svg
       className="task-mark"
@@ -13,7 +22,7 @@ export function TaskMark({
       width={size}
       height={size}
       role="img"
-      aria-label={status === 'needs_you' ? 'Needs you' : status === 'done' ? 'Done' : 'Working'}
+      aria-label={status === 'needs_you' ? 'Needs you' : 'Done'}
     >
       {status === 'needs_you' ? (
         <>
@@ -30,11 +39,6 @@ export function TaskMark({
         </>
       ) : (
         <circle className="task-mark-ring" cx="16" cy="16" r="10" />
-      )}
-      {status === 'working' && (
-        <g className="task-mark-orbit">
-          <circle className="task-mark-dot" cx="25" cy="6" r="4" />
-        </g>
       )}
       {status === 'done' && <path className="task-mark-check" d="M11 16.5l3.5 3.5 6.5-7.5" />}
     </svg>

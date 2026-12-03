@@ -133,7 +133,7 @@ export function MicrophonePicker({
           className={setupOpen ? 'microphone-setup' : 'microphone-picker menu action-menu-surface'}
           data-analytics-private
           role={setupOpen ? 'dialog' : 'menu'}
-          aria-label={setupOpen ? 'Audio messages' : 'Microphone'}
+          aria-label={setupOpen ? 'Dictation' : 'Microphone'}
           align="end"
           side="top"
           sideOffset={8}
@@ -400,16 +400,12 @@ function RecordingPreview({
 export function VoiceRecorder({
   recorder,
   sending,
-  preparing = false,
-  progress,
-  onCancel,
+  destination,
   onDiscard,
 }: {
   recorder: ReturnType<typeof useVoiceRecorder>;
   sending: boolean;
-  preparing?: boolean;
-  progress?: number;
-  onCancel?(): void;
+  destination: string;
   onDiscard(): void;
 }) {
   const discardButton = useRef<HTMLButtonElement>(null);
@@ -432,7 +428,7 @@ export function VoiceRecorder({
   return (
     <section
       className="voice-recorder voice-recorder-inline"
-      aria-label="Audio message"
+      aria-label="Dictation recording"
       data-analytics-private
     >
       <div className="voice-recorder-bar">
@@ -466,11 +462,7 @@ export function VoiceRecorder({
             <span>
               {phase === 'requesting'
                 ? 'Waiting for microphone…'
-                : preparing
-                  ? `Preparing audio messages${progress === undefined ? '…' : ` · ${progress}%`}`
-                  : sending
-                    ? 'Sending…'
-                    : 'Preparing audio…'}
+                : sending ? 'Transcribing…' : 'Preparing recording…'}
             </span>
           </div>
         )}
@@ -480,27 +472,15 @@ export function VoiceRecorder({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={
-              preparing
-                ? 'Cancel sending'
-                : phase === 'requesting'
-                  ? 'Cancel recording'
-                  : 'Discard recording'
-            }
-            title={
-              preparing
-                ? 'Cancel sending'
-                : phase === 'requesting'
-                  ? 'Cancel recording'
-                  : 'Discard recording'
-            }
-            onClick={preparing ? onCancel : onDiscard}
-            disabled={sending && !preparing}
+            aria-label={sending ? 'Cancel transcription' : phase === 'requesting' ? 'Cancel recording' : 'Discard recording'}
+            title={sending ? 'Cancel transcription' : 'Discard recording'}
+            onClick={onDiscard}
           >
-            {preparing ? <X size={16} /> : <Trash2 size={16} />}
+            {sending ? <X size={16} /> : <Trash2 size={16} />}
           </Button>
         </div>
       </div>
+      {preview && <p>Transcribe with {destination} to add text to your draft.</p>}
       {preview && recorder.notice && <p>{recorder.notice}</p>}
     </section>
   );

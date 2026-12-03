@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentProps } from 'react';
 import { ExternalLink } from './icons';
-import { NodGlyph } from './motion';
+import { SteveAvatar } from './brand';
 import { ServiceLogo } from './service-logo';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from './ui';
 
@@ -57,20 +57,20 @@ export function AppConnectionDialog({
     (outcome === 'unavailable'
       ? onRetry
         ? 'This sign-in is no longer active. Try again to open a new window.'
-        : 'This link is no longer available. Ask Nod for a new sign-in link.'
+        : 'This link is no longer available. Ask Steve for a new sign-in link.'
       : outcome === 'cancelled'
         ? 'You can try again when you’re ready to connect this account.'
         : outcome === 'failed'
           ? onRetry
             ? 'Sign-in couldn’t be confirmed. Try again with a new window.'
-            : 'Ask Nod for a new sign-in link to try again.'
+            : 'Ask Steve for a new sign-in link to try again.'
           : signIn?.reopened && !onRetry
-            ? 'Sign-in is already open in your browser. If you closed it, ask Nod for a new sign-in link.'
+            ? 'Sign-in is already open in your browser. If you closed it, ask Steve for a new sign-in link.'
             : signIn?.broker
               ? 'Finish connecting in the sign-in window.'
               : opening || !signIn?.url
                 ? 'Your browser will open when sign-in is ready.'
-                : 'Review what Nod can access in your browser.');
+                : 'Review what Steve can access in your browser.');
   return (
     <Dialog
       open={Boolean(
@@ -92,7 +92,7 @@ export function AppConnectionDialog({
             <div className="app-connect-heading" role={recovery ? 'alert' : undefined}>
               <div className="app-connect-flow" aria-hidden="true">
                 <span className="app-connect-logo">
-                  <NodGlyph size={40} mode={!outcome && opening ? 'bounce' : 'still'} />
+                  <SteveAvatar size={40} mode={!outcome && opening ? 'bounce' : 'still'} />
                 </span>
                 <span className="app-connect-route" data-pending={!outcome || undefined}>
                   <span />

@@ -28,7 +28,7 @@ import type { Artifact, Message } from '../../shared/contracts';
 import { fileBytes } from '../../shared/files';
 import { messageTextLimit, messageTooLongError } from '../../shared/message-limits';
 import { api, errorMessage } from '../lib/api';
-import { isEditingTarget, shortcutLabel } from '../lib/navigation';
+import { navigate, shortcutLabel } from '../lib/navigation';
 import { Tooltip } from './tooltip';
 import { captureAnalytics } from '../lib/analytics';
 import {
@@ -51,6 +51,7 @@ import { artifactFromPreview, reuseFile } from './file-actions';
 import { ownedArtifactUrl as validArtifact } from '../lib/attachment-url';
 import { useArtifactDrawer } from './artifact-context';
 import { usePageData } from '../hooks/use-page-data';
+import { dictationDestination, dictationSource, transcribeDictation, type DictationSource, type SpeechStatus } from '../lib/dictation';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { MicrophonePicker, VoiceRecorder, VoiceSetup } from './voice-recorder';
 import { MessageQuote } from './message';
@@ -147,38 +148,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       })) ?? [],
   );
   const drawer = useArtifactDrawer();
-  const {
-    data: speech,
-    refresh: refreshSpeech,
-    refreshing: refreshingSpeech,
-  } = usePageData<{
-    transcription: boolean;
-    transcriptionFormat?: 'wav';
-    local?: { state: 'not_downloaded' | 'downloading' | 'ready' | 'failed'; progress?: number };
-    localInput?: {
-      state: 'not_downloaded' | 'downloading' | 'ready' | 'failed';
-      progress?: number;
-    };
-  }>('/api/speech');
-  const voiceEnabled = speech?.transcription === true;
-  const recorder = useVoiceRecorder(draftKey, speech?.transcriptionFormat, active && voiceEnabled);
+  const { data: speech, refresh: refreshSpeech } = usePageData<SpeechStatus>('/api/speech', active);
+  const source = dictationSource(speech);
+  const durationLimit = speech ? Math.max(0, Math.min(speech.maxDurationSeconds * 1000, Math.floor((speech.maxAudioBytes - 44) / 32))) : 0;
+  const voiceEnabled = !!source && durationLimit > 0;
+  const recorder = useVoiceRecorder(draftKey, 'wav', active && voiceEnabled, durationLimit);
   const [showAudioSetup, setShowAudioSetup] = useState(false);
-  const [preparingAudio, setPreparingAudio] = useState(false);
-  const [audioSetupError, setAudioSetupError] = useState('');
-  const heldMicrophoneClick = useRef(false);
-  const audioSetup = useRef<AbortController | null>(null);
-  const audioPreparation = useRef<Promise<{ transcriptionFormat?: 'wav' }> | null>(null);
-  const audioActive = useRef(active);
-  audioActive.current = active;
   const [sendingAudio, setSendingAudio] = useState(false);
-  const recordingPress = useRef<{
-    phase: 'pending' | 'recording';
-    source: 'pointer' | 'keyboard';
-  } | null>(null);
-  const audioSend = useRef(false);
+  const recordedFor = useRef<DictationSource | null>(null);
+  const transcription = useRef<AbortController | null>(null);
   const [error, setError] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
-  const sendButton = useRef<HTMLButtonElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const mounted = useRef(true);
   const attachmentValues = useRef<DraftAttachment[]>([]);
@@ -203,7 +183,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     submit: () => {},
     upload: (_files: File[], _method: 'paste') => {},
   });
-  const placeholder = busy ? 'Send another message to Nod…' : 'Message Nod…';
+  const placeholder = busy ? 'Send another message to Steve…' : 'Message Steve…';
   const currentPlaceholder = useRef(placeholder);
   currentPlaceholder.current = placeholder;
   const extensions = useMemo(
@@ -223,7 +203,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     editorProps: {
       attributes: {
         role: 'textbox',
-        'aria-label': 'Message Nod',
+        'aria-label': 'Message Steve',
         'aria-multiline': 'true',
         'aria-describedby': 'composer-keyboard-hint',
         class: 'composer-editor message-text',
@@ -402,37 +382,24 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       flushDraft();
       for (const controller of uploads.current) controller.abort();
       uploads.current.clear();
-      audioSetup.current?.abort();
+      transcription.current?.abort();
       for (const url of previewUrls.current) URL.revokeObjectURL(url);
       previewUrls.current.clear();
     };
   }, []);
   useEffect(() => {
-    if (active) return;
-    audioSetup.current?.abort();
-    audioSetup.current = null;
-    setPreparingAudio(false);
-    setShowAudioSetup(false);
-  }, [active]);
-  useEffect(() => {
-    if (active && recorder.phase === 'recording') sendButton.current?.focus();
-  }, [active, recorder.phase]);
-  useEffect(() => {
-    if (
-      !active ||
-      refreshingSpeech ||
-      (!preparingAudio && speech?.localInput?.state !== 'downloading')
-    )
-      return;
-    const timer = window.setTimeout(() => void refreshSpeech(), 1000);
-    return () => window.clearTimeout(timer);
-  }, [active, preparingAudio, speech?.localInput?.state, refreshSpeech, refreshingSpeech]);
-  useEffect(() => {
-    if (speech?.transcription) {
-      setAudioSetupError('');
-      if (!preparingAudio) setShowAudioSetup(false);
-    }
-  }, [speech?.transcription, preparingAudio]);
+    if (!active) recorder.discard();
+    const leave = () => transcription.current?.abort();
+    window.addEventListener('pagehide', leave);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      transcription.current?.abort();
+      transcription.current = null;
+      recordedFor.current = null;
+      setSendingAudio(false);
+      setShowAudioSetup(false);
+    };
+  }, [active, draftKey]);
   useEffect(() => {
     if (restoringText.current && !text) return;
     restoringText.current = false;
@@ -638,78 +605,54 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     );
     restoreFocus();
   }
-  function cancelAudioSetup() {
-    audioSetup.current?.abort();
-    audioSetup.current = null;
-    setPreparingAudio(false);
-    setShowAudioSetup(false);
-    setAudioSetupError('');
-    void refreshSpeech();
-  }
-  function prepareAudio(): Promise<{ transcriptionFormat?: 'wav' }> {
-    if (speech?.transcription) return Promise.resolve(speech);
-    if (audioSetup.current && audioPreparation.current) return audioPreparation.current;
+  async function transcribePreview() {
+    const target = recordedFor.current;
+    if (!editor || !active || !target || transcription.current || recorder.phase !== 'preview') return;
     const controller = new AbortController();
-    audioSetup.current = controller;
-    setPreparingAudio(true);
-    setAudioSetupError('');
-    const pending = (async () => {
-      try {
-        const result = await api<{ transcriptionFormat?: 'wav' }>('/api/speech/prepare', {
-          method: 'POST',
-          body: JSON.stringify({ inputOnly: true }),
-          signal: controller.signal,
-        });
-        controller.signal.throwIfAborted();
-        if (!mounted.current || !audioActive.current)
-          throw new DOMException('Cancelled', 'AbortError');
-        void refreshSpeech();
-        return result;
-      } catch (cause) {
-        if (mounted.current && !controller.signal.aborted) {
-          setAudioSetupError(errorMessage(cause));
-          void refreshSpeech();
-        }
-        throw cause;
-      } finally {
-        if (audioSetup.current === controller) {
-          audioSetup.current = null;
-          audioPreparation.current = null;
-          if (mounted.current) setPreparingAudio(false);
-        }
+    transcription.current = controller;
+    setSendingAudio(true);
+    setError('');
+    try {
+      const file = await recorder.finish('wav');
+      if (!file || controller.signal.aborted) return;
+      const result = await transcribeDictation(file, target, controller.signal);
+      if (controller.signal.aborted || !mounted.current || editor.isDestroyed) return;
+      const transcript = result.text.trim();
+      if (!transcript) {
+        setError('No speech was recognized. Keep the clip to retry or record again.');
+        return;
       }
-    })();
-    audioPreparation.current = pending;
-    return pending;
-  }
-  useEffect(() => {
-    if (active && recorder.phase === 'recording') void prepareAudio().catch(() => {});
-    else if (recorder.phase === 'idle') {
-      audioSetup.current?.abort();
-      audioSetup.current = null;
-      setPreparingAudio(false);
+      const prefix = editor.isEmpty || /\s$/.test(editor.getText()) ? '' : ' ';
+      editor.chain().focus('end').insertContent({ type: 'text', text: prefix + transcript }).run();
+      recorder.discard();
+    } catch (cause) {
+      if (!controller.signal.aborted && mounted.current) {
+        setError(errorMessage(cause));
+        void refreshSpeech();
+      }
+    } finally {
+      if (transcription.current === controller) {
+        transcription.current = null;
+        if (mounted.current) setSendingAudio(false);
+      }
     }
-  }, [active, recorder.phase, speech?.transcription]);
+  }
   async function submit() {
-    if (
-      !editor ||
-      !ready ||
-      audioSend.current ||
-      recorder.phase === 'requesting' ||
-      recorder.phase === 'finishing' ||
-      attachmentValues.current.some((item) => item.state !== 'ready')
-    )
+    if (!editor || transcription.current) return;
+    if (recorder.phase !== 'idle') {
+      if (recorder.phase === 'recording') recorder.stop();
+      else if (recorder.phase === 'preview') await transcribePreview();
       return;
+    }
+    if (!ready || attachmentValues.current.some((item) => item.state !== 'ready')) return;
     const sentContent = editor.state.doc.toJSON();
     const serializedText = composerMarkdown(editor.state.doc);
     const sentText = serializedText.trim() ? serializedText : '';
     const renderedText = sentText ? composerDisplayMarkdown(editor.state.doc) : '';
     const displayText = renderedText === sentText ? undefined : renderedText;
     const sentAttachments = attachmentValues.current;
-    const includesAudio = recorder.phase === 'recording' || Boolean(recorder.recording);
-    if (!sentText && !sentAttachments.length && !includesAudio) return;
+    if (!sentText && !sentAttachments.length) return;
     if (sentText.length > messageTextLimit) return;
-    if (includesAudio) audioSend.current = true;
     const sequence = ++sends.current;
     pendingSends.current++;
     setError('');
@@ -720,21 +663,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     focus();
     let result: ComposerSendResult = { sent: false, restoreText: true };
     try {
-      let sentRecording: File | undefined;
-      if (includesAudio) {
-        const captured = await recorder.finish();
-        if (!captured || !mounted.current || editor.isDestroyed) return;
-        setSendingAudio(true);
-        const prepared = await prepareAudio();
-        if (!mounted.current || !audioActive.current || editor.isDestroyed) return;
-        const file = await recorder.finish(prepared.transcriptionFormat);
-        if (!file || !mounted.current || editor.isDestroyed) return;
-        sentRecording = file;
-      }
       result = await onSend(
         sentText,
         sentAttachments.map((item) => item.artifact!),
-        sentRecording,
+        undefined,
         displayText,
       );
     } catch (cause) {
@@ -742,13 +674,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         setError(errorMessage(cause));
     } finally {
       pendingSends.current--;
-      if (includesAudio) {
-        audioSend.current = false;
-        if (mounted.current) {
-          setSendingAudio(false);
-          if (result.sent || result.restoreRecording === false) recorder.discard();
-        }
-      }
       if (result.sent || !result.restoreText)
         for (const item of sentAttachments) releasePreview(item);
       else {
@@ -817,143 +742,25 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const hasRecording = recorder.phase !== 'idle';
   const lengthError = text.length > messageTextLimit ? messageTooLongError : '';
   const showStop = Boolean(onStop && !text.trim() && !attachments.length && !hasRecording);
-  function releaseRecording() {
-    const press = recordingPress.current;
-    recordingPress.current = null;
-    if (press?.phase === 'pending') recorder.discard();
-    else if (press?.phase === 'recording') recorder.stop();
-  }
-  const preparingSpeech =
-    !speech?.transcription && (preparingAudio || speech?.localInput?.state === 'downloading');
-  const audioFailure = recorder.error;
-  const canRecord = voiceEnabled && !recorder.error;
-  async function startRecording(source?: 'pointer' | 'keyboard') {
-    setError('');
-    if (!canRecord) {
-      setShowAudioSetup(true);
-      return;
-    }
-    const press = source ? { phase: 'pending' as const, source } : null;
-    recordingPress.current = press;
-    await recorder.start();
-    if (press && recordingPress.current === press)
-      recordingPress.current = { ...press, phase: 'recording' };
-  }
-  function activateMicrophone(source?: 'pointer' | 'keyboard') {
-    if (recorder.phase === 'recording') recorder.stop();
-    else void startRecording(source);
-  }
-  useEffect(() => {
-    const release = () => releaseRecording();
-    const pointer = () => {
-      if (recordingPress.current?.source === 'pointer') release();
-    };
-    const key = (event: KeyboardEvent) => {
-      if (
-        recordingPress.current?.source === 'keyboard' &&
-        (event.key === ' ' || event.key === 'Enter')
-      )
-        release();
-    };
-    window.addEventListener('pointerup', pointer);
-    window.addEventListener('pointercancel', pointer);
-    window.addEventListener('keyup', key);
-    window.addEventListener('blur', release);
-    return () => {
-      window.removeEventListener('pointerup', pointer);
-      window.removeEventListener('pointercancel', pointer);
-      window.removeEventListener('keyup', key);
-      window.removeEventListener('blur', release);
-    };
-  }, []);
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => {
-      if (
-        !active ||
-        !ready ||
-        !voiceEnabled || !recorder.supported ||
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.keyCode === 229 ||
-        event.altKey ||
-        event.shiftKey ||
-        !(mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) ||
-        event.key.toLowerCase() !== 'd' ||
-        document.querySelector(
-          '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"],dialog[open]',
-        )
-      )
-        return;
-      const chat = form.current?.closest('.chat-page');
-      const targets = [
-        event.target,
-        document.activeElement,
-        ...event.composedPath().filter(isEditingTarget),
-      ];
-      if (
-        !chat ||
-        targets.some(
-          (target) =>
-            target instanceof Element &&
-            target !== document.body &&
-            target !== document.documentElement &&
-            (!chat.contains(target) ||
-              target.closest('.artifact-drawer,.private-entry-panel,.browser-handoff') ||
-              (isEditingTarget(target) && !editor?.view.dom.contains(target))),
-        )
-      )
-        return;
-      event.preventDefault();
-      if (event.repeat || audioSend.current || sendingAudio) return;
-      if (recorder.phase === 'recording') recorder.stop();
-      else if (recorder.phase === 'idle') void startRecording();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [active, ready, recorder.supported, recorder.phase, sendingAudio, canRecord, editor, mac]);
+  const audioFailure = recorder.error;
   const recordingPending = recorder.phase === 'requesting' || recorder.phase === 'finishing';
-  const microphoneDisabled =
-    !active || !ready || !voiceEnabled || !recorder.supported || recordingPending || sendingAudio;
-  const audioProgress =
-    speech?.localInput?.progress === undefined
-      ? undefined
-      : Math.max(0, Math.min(100, Math.round(speech.localInput.progress)));
-  const microphoneLabel = !recorder.supported
-    ? 'This browser cannot record audio'
-    : audioFailure
-      ? 'Audio needs attention'
-      : recorder.phase === 'recording'
-        ? 'Stop and preview recording'
-        : recorder.phase === 'preview'
-          ? 'Record again'
-          : recorder.phase === 'requesting'
-            ? 'Waiting for microphone'
-            : recorder.phase === 'finishing'
-              ? 'Preparing recording'
-              : 'Record an audio message';
-  const microphoneTitle =
-    audioFailure ||
-    (hasRecording
-      ? microphoneLabel
-      : canRecord && !hasRecording
-        ? 'Press and hold to record\nRight-click for microphone settings'
-        : `${microphoneLabel}\nRight-click for microphone settings`);
-  const sendLabel = sendingAudio
-    ? 'Sending audio'
-    : hasRecording
-      ? 'Send audio message'
-      : 'Send message';
-  const sendDisabled =
-    !ready ||
-    Boolean(lengthError) ||
-    pendingUploads > 0 ||
-    recordingPending ||
-    sendingAudio ||
-    (!text.trim() && !attachments.length && !hasRecording);
-  function retryAudio() {
-    recorder.clearError();
+  const unavailable = !window.isSecureContext ? 'Microphone access requires HTTPS or localhost.'
+    : !recorder.supported ? 'This browser cannot capture microphone audio.' : speech?.reason;
+  const microphoneLabel = recorder.phase === 'recording' ? 'Stop and preview dictation'
+    : recorder.phase === 'preview' ? 'Record dictation again'
+      : recordingPending ? 'Preparing microphone recording' : 'Record dictation';
+  const microphoneTitle = audioFailure || (source ? microphoneLabel + ' · ' + dictationDestination(source) : microphoneLabel);
+  const sendLabel = sendingAudio ? 'Transcribing dictation' : recorder.phase === 'recording' ? 'Stop recording'
+    : hasRecording && recordedFor.current ? 'Transcribe with ' + dictationDestination(recordedFor.current) : 'Send message';
+  const sendDisabled = hasRecording ? recordingPending || sendingAudio
+    : !ready || Boolean(lengthError) || pendingUploads > 0 || (!text.trim() && !attachments.length);
+  function startRecording() {
+    if (!source || !active || !voiceEnabled || !recorder.supported) return;
+    recordedFor.current = source;
+    setError('');
     setShowAudioSetup(false);
+    recorder.clearError();
     void recorder.start();
   }
   useEffect(() => {
@@ -962,8 +769,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   }, [images, setDrafts]);
   return (
     <div className="composer-wrap">
-      {(lengthError || error || audioSetupError) && (
-        <Notice>{lengthError || error || audioSetupError}</Notice>
+      {(lengthError || error) && (
+        <Notice>{lengthError || error}</Notice>
       )}
       {replyTo && (
         <div className="reply-context composer-reply">
@@ -1022,8 +829,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           if (!hasRecording && !event.repeat) fileInput.current?.click();
         }}
         onKeyDown={(event) => {
-          if (event.key === 'Escape' && !event.defaultPrevented && hasRecording && !sendingAudio) {
+          if (event.key === 'Escape' && !event.defaultPrevented && hasRecording) {
             event.preventDefault();
+            transcription.current?.abort();
             recorder.discard();
             focus();
           }
@@ -1155,11 +963,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               <VoiceRecorder
                 recorder={recorder}
                 sending={sendingAudio}
-                preparing={sendingAudio && preparingAudio}
-                progress={audioProgress}
-                onCancel={cancelAudioSetup}
+                destination={recordedFor.current ? dictationDestination(recordedFor.current) : ''}
                 onDiscard={() => {
-                  cancelAudioSetup();
+                  transcription.current?.abort();
                   recorder.discard();
                   focus();
                 }}
@@ -1190,90 +996,35 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 <Paperclip size={16} />
               </Button>
             )}
-            {voiceEnabled && <MicrophonePicker
+            {voiceEnabled && recorder.supported ? <MicrophonePicker
               recorder={recorder}
-              disabled={!active || !ready || !voiceEnabled || !recorder.supported || hasRecording}
-              triggerDisabled={microphoneDisabled}
+              disabled={!active || hasRecording}
+              triggerDisabled={!active || recordingPending || sendingAudio}
               hint={microphoneTitle}
-              shortcut={shortcutLabel('d', mac)}
               setupOpen={showAudioSetup}
               onSetupOpenChange={setShowAudioSetup}
-              setup={<VoiceSetup error={recorder.error} onRetry={retryAudio} />}
+              setup={<VoiceSetup error={recorder.error} onRetry={startRecording} />}
             >
               <Button
-                type="button"
-                variant="ghost"
-                size="icon"
+                type="button" variant="ghost" size="icon"
                 className={`record-button${recorder.phase === 'recording' ? ' is-recording' : ''}${audioFailure ? ' has-error' : ''}`}
-                aria-label={microphoneLabel}
-                aria-description={microphoneTitle}
-                aria-haspopup={canRecord ? 'menu' : 'dialog'}
-                aria-expanded={showAudioSetup || undefined}
-                aria-keyshortcuts={`${mac ? 'Meta+D' : 'Control+D'} Shift+F10 Alt+ArrowDown`}
-                disabled={microphoneDisabled}
-                onPointerDown={(event) => {
-                  heldMicrophoneClick.current = false;
-                  if (
-                    event.button !== 0 ||
-                    event.ctrlKey ||
-                    !canRecord ||
-                    recorder.phase === 'recording'
-                  )
-                    return;
-                  heldMicrophoneClick.current = true;
-                  void startRecording('pointer');
-                }}
-                onKeyDown={(event) => {
-                  if (
-                    !event.repeat &&
-                    !event.altKey &&
-                    !event.ctrlKey &&
-                    !event.metaKey &&
-                    (event.key === ' ' || event.key === 'Enter')
-                  ) {
-                    event.preventDefault();
-                    activateMicrophone('keyboard');
-                  }
-                }}
-                onKeyUp={(event) => {
-                  if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
-                }}
-                onClick={(event) => {
-                  if (event.detail && heldMicrophoneClick.current) {
-                    heldMicrophoneClick.current = false;
-                    return;
-                  }
-                  activateMicrophone();
+                aria-label={microphoneLabel} aria-description={microphoneTitle}
+                aria-keyshortcuts="Shift+F10 Alt+ArrowDown"
+                disabled={!active || recordingPending || sendingAudio}
+                onClick={() => {
+                  if (recorder.phase === 'recording') recorder.stop();
+                  else if (audioFailure) setShowAudioSetup(true);
+                  else startRecording();
                 }}
               >
-                {audioFailure ? (
-                  <CircleAlert size={18} />
-                ) : recorder.phase === 'recording' ? (
-                  <Square size={14} solid />
-                ) : recordingPending || (preparingSpeech && audioProgress === undefined) ? (
-                  <LoaderCircle size={18} className="spin" />
-                ) : (
-                  <Mic size={18} />
-                )}
-                {preparingSpeech && audioProgress !== undefined && (
-                  <svg className="record-button-progress" viewBox="0 0 32 32" aria-hidden="true">
-                    <circle className="record-button-progress-track" cx="16" cy="16" r="14" />
-                    <circle
-                      cx="16"
-                      cy="16"
-                      r="14"
-                      pathLength="100"
-                      strokeDasharray={`${audioProgress} 100`}
-                    />
-                  </svg>
-                )}
+                {audioFailure ? <CircleAlert size={18} /> : recorder.phase === 'recording' ? <Square size={14} solid />
+                  : recordingPending ? <LoaderCircle size={18} className="spin" /> : <Mic size={18} />}
               </Button>
-              <span className="sr-only" role="status">
-                {preparingSpeech
-                  ? `Preparing audio messages${audioProgress === undefined ? '' : ` · ${audioProgress}%`}`
-                  : microphoneLabel}
-              </span>
-            </MicrophonePicker>}
+            </MicrophonePicker> : speech && <Button
+              type="button" variant="ghost" size="icon" className="record-button"
+              aria-label="Dictation settings" title={(unavailable || 'Configure dictation') + ' Open Voice & audio settings.'}
+              onClick={() => navigate('/settings/voice')}
+            ><Mic size={18} /></Button>}
             {showStop && (
               <span className="stop-slot">
                 <Button
@@ -1291,15 +1042,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               </span>
             )}
             <Button
-              ref={sendButton}
               type="submit"
               size="icon"
-              className={`send-button${hasRecording ? ' send-audio-button' : ''}`}
+              className={`send-button${hasRecording ? ' send-audio-button' : ''}${recorder.phase === 'preview' ? ' transcribe-button' : ''}`}
               title={sendDisabled ? undefined : sendLabel}
               aria-label={sendLabel}
               disabled={sendDisabled}
             >
-              {sendingAudio ? <LoaderCircle size={18} className="spin" /> : <ArrowUp size={18} />}
+              {sendingAudio ? <LoaderCircle size={18} className="spin" /> : recorder.phase === 'preview' ? 'Transcribe' : <ArrowUp size={18} />}
             </Button>
           </div>
         </div>
