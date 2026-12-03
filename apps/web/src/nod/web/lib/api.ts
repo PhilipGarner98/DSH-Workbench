@@ -48,7 +48,7 @@ async function request<T>(
   consume: (response: Response, signal?: AbortSignal) => Promise<T>,
 ): Promise<T> {
   const headers = new Headers(options.headers);
-  if (options.body && !(options.body instanceof FormData))
+  if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type'))
     headers.set('Content-Type', 'application/json');
   const expectedAccount = !['/api/session', '/api/access'].includes(path) ? requestAccount : null;
   const generation = accountGeneration;

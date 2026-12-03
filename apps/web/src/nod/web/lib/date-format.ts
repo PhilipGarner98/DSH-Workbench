@@ -102,7 +102,7 @@ export function dateFormatFrom(
   return {
     locale: savedFormattingLocale(preferences.locale),
     hourCycle: preferences.hourCycle ?? 'auto',
-    timeZone: validTimeZone(preferences.timeZone) ?? current.timeZone,
+    timeZone: validTimeZone(preferences.timeZone) ?? browserTimeZone(),
   };
 }
 

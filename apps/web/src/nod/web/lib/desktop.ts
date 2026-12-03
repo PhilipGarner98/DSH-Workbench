@@ -154,10 +154,10 @@ export function clientPlatform(): ClientPlatform {
   if (!bridge) return { kind: 'browser' };
   if (bridge.protocolVersion !== undefined) {
     if (bridge.protocolVersion !== 1 || !['local', 'remote'].includes(bridge.mode ?? ''))
-      throw new Error('This desktop connection is not supported. Update Nod, then try again.');
+      throw new Error('This desktop connection is not supported. Update Steve, then try again.');
     if (bridge.mode === 'remote') return { kind: 'desktop-remote' };
     if (!bridge.localRuntime)
-      throw new Error('Local setup is unavailable. Update Nod, then try again.');
+      throw new Error('Local setup is unavailable. Update Steve, then try again.');
     return { kind: 'desktop-local', runtime: bridge.localRuntime };
   }
   if (typeof bridge.getSettings !== 'function') return { kind: 'browser' };
@@ -171,7 +171,7 @@ export function clientPlatform(): ClientPlatform {
       },
       subscribeStatus: (listener) => bridge.onStatus?.(listener) ?? (() => {}),
       prepare: (options) => {
-        if (!bridge.prepare) throw new Error('Restart Nod to try setting up your workspace again.');
+        if (!bridge.prepare) throw new Error('Restart Steve to try setting up your workspace again.');
         return bridge.prepare(options);
       },
       installWsl: bridge.installWsl,
@@ -186,7 +186,7 @@ export function clientPlatform(): ClientPlatform {
           onboardingPreferenceStep: 'complete',
         });
         if (saved.onboardingPreferenceStep !== 'complete')
-          throw new Error('Nod could not finish device setup. Try again.');
+          throw new Error('Steve could not finish device setup. Try again.');
         return { preferenceStep: 'complete', launchAtLogin: saved.launchAtLogin };
       },
       reconcileSetup: async () => {
@@ -390,7 +390,7 @@ const runtimeActions = {
 
 function runtimeAction(name: keyof typeof runtimeActions) {
   const action = localRuntime()[name];
-  if (!action) return Promise.reject(new Error(`Update Nod to ${runtimeActions[name]} from here.`));
+  if (!action) return Promise.reject(new Error(`Update Steve to ${runtimeActions[name]} from here.`));
   return action();
 }
 
