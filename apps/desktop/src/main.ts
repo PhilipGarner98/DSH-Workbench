@@ -8,6 +8,7 @@ import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
 import { access, readFile, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -45,6 +46,7 @@ import { DesktopUpdateCoordinator } from './update-coordinator.ts'
 import { prepareDesktopUpdateWindow } from './update-window.ts'
 import { DesktopCommandManager } from './command-management.ts'
 import { serveWebDocument, forwardWebRequest, removeLegacyHostCookies } from './web-document.ts'
+import workbenchRoutes from '@deepseek-ai/dsh-web-frontend/workbench-routes.json' with { type: 'json' }
 import { DesktopFatalRecovery } from './fatal-recovery.ts'
 import { pruneCrashReports, RendererConsoleTail, writeCrashReport, type CrashReportSource } from './crash-report.ts'
 import { OperationJournal } from './operation-journal.ts'
@@ -72,6 +74,11 @@ import { DesktopUpdateOverlays } from './update-overlay.ts'
 import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
+import { runComputerPicker } from './remote-window.ts'
+import { computerCopy } from './computer-copy.ts'
+import { saveComputerProfile } from './computer-profile.ts'
+
+if (!process.env.DSH_HOME?.trim()) process.env.DSH_HOME = join(homedir(), '.dsh-workbench')
 
 let focusPrimaryWindow = (): void => {}
 let stopForRecovery = async (): Promise<void> => { await stopOperationReports() }
@@ -837,9 +844,12 @@ async function main(): Promise<void> {
     if (url.hostname === 'shell') return serveWebDocument(request, join(app.getAppPath(),
       url.pathname === '/design-platform.css' ? 'lib/welcome' : 'renderer'))
     if (url.hostname === 'app') {
-      if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname.startsWith('/assets/')
-        || ['/favicon.svg', '/manifest.webmanifest'].includes(url.pathname)) {
-        return serveWebDocument(request, join(resources.dsh, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist'))
+      const web = join(resources.dsh, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist')
+      if (workbenchRoutes.includes(url.pathname)) return serveWebDocument(request, web, true)
+      if (url.pathname === '/' || url.pathname === '/index.html'
+        || ['/assets/', '/fonts/', '/logos/', '/licenses/'].some(prefix => url.pathname.startsWith(prefix))
+        || ['/favicon.svg', '/favicon-dark.svg', '/manifest.webmanifest', '/nod-logo.png', '/nod-favicon.svg', '/nod-apple-touch-icon.png'].includes(url.pathname)) {
+        return serveWebDocument(request, web)
       }
       if (backend.host === undefined || hostUrl === undefined || hostCookie === undefined) {
         return Promise.resolve(new Response(null, { status: 503 }))
@@ -1228,7 +1238,7 @@ async function main(): Promise<void> {
   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
     : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
-    applicationName: 'DeepSeek Harness',
+    applicationName: 'DSH Workbench',
     applicationVersion: app.getVersion(),
     // The release has no separate build number; omit Electron's bundle version.
     version: '',
@@ -1270,6 +1280,20 @@ async function main(): Promise<void> {
       { role: 'hideOthers', label: currentDesktopLocale().messages.hideOtherApplications },
       { role: 'unhide', label: currentDesktopLocale().messages.showAllApplications }, { type: 'separator' }]
     : []
+  let choosingComputer = false
+  const changeComputer = async (): Promise<void> => {
+    if (choosingComputer || quitting || isMandatory()) return
+    choosingComputer = true
+    try {
+      if (!await quitConfirmation.confirm() || quitting || shellInstallerOwnsQuit) return
+      await saveComputerProfile(app.getPath('userData'), { mode: 'choose' })
+      app.relaunch()
+      quitWithoutConfirmation()
+    } catch {
+      const copy = computerCopy(app.getLocale())
+      await dialog.showMessageBox({ type: 'error', title: copy.change, message: copy.storage })
+    } finally { choosingComputer = false }
+  }
   const applicationItems = (): MenuItemConstructorOptions[] => [
     // Windows has no system About panel; Electron's fallback is a plain
     // message box, so the shell shows its own dimmed dialog instead.
@@ -1278,6 +1302,7 @@ async function main(): Promise<void> {
         click: () => { void showAbout().catch((error: unknown) => { console.error(error) }) } }
       : { label: currentDesktopLocale().messages.aboutMenu, role: 'about' },
     { type: 'separator' },
+    { label: computerCopy(app.getLocale()).change, enabled: !isMandatory(), click: () => { void changeComputer() } },
     shortcuts.settingsMenuItem(currentDesktopLocale().messages.settingsMenu,
       enteredWorkspace && !isMandatory(), () => { focusPrimaryWindow() }),
     { type: 'separator' },
@@ -1570,10 +1595,10 @@ async function main(): Promise<void> {
     window.focus()
   }
 
-  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh')
+  if (app.isPackaged || process.env.DSH_DESKTOP_DEV_APP === '1') app.setAsDefaultProtocolClient('dsh-workbench')
   app.on('open-url', (event, url) => {
     event.preventDefault()
-    if (url === 'dsh://open' || url === 'dsh://open/') focusPrimaryWindow()
+    if (url === 'dsh-workbench://open' || url === 'dsh-workbench://open/') focusPrimaryWindow()
   })
 
   app.on('activate', (_event, hasVisibleWindows) => {
@@ -1691,7 +1716,15 @@ async function main(): Promise<void> {
 
 const ownsDesktopInstance = claimDesktopSingleInstance(app, () => { focusPrimaryWindow() })
 
-if (ownsDesktopInstance) void app.whenReady().then(main).catch(async (error: unknown) => {
+if (ownsDesktopInstance) void app.whenReady().then(async () => {
+  const mode = await runComputerPicker({
+    userData: app.getPath('userData'), language: app.getLocale(), localAvailable: true,
+    assets: join(app.getAppPath(), 'renderer'), preload: fileURLToPath(new URL('./preload-computer.cjs', import.meta.url)),
+    onFocus: (focus) => { focusPrimaryWindow = focus },
+  })
+  if (mode === 'local') await main()
+  else app.quit()
+}).catch(async (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error)
   console.error(error)
   const diagnosticFile = process.env.DSH_DESKTOP_DIAGNOSTIC_FILE

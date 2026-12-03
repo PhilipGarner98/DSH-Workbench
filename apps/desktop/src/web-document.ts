@@ -6,6 +6,7 @@ const MIME: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json',
   '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
 }
 const BOOT = '<script>globalThis.__DSH_BOOT_READY__ = Promise.withResolvers()</script>'
 
@@ -13,14 +14,16 @@ const BOOT = '<script>globalThis.__DSH_BOOT_READY__ = Promise.withResolvers()</s
  * Read an application-owned static asset; the index waits for asynchronous Host injections.
  * @param request - Local application request.
  * @param root - Packaged Web dist directory.
+ * @param clientRoute - Render the index for a registered client-side page.
  * @returns Static response, or a missing/invalid path response.
  */
-export async function serveWebDocument(request: Request, root: string): Promise<Response> {
+export async function serveWebDocument(request: Request, root: string, clientRoute = false): Promise<Response> {
   if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 })
   const url = new URL(request.url)
   let pathname: string
   try { pathname = decodeURIComponent(url.pathname) } catch { return new Response(null, { status: 400 }) }
-  const target = resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname))
+  const index = clientRoute || pathname === '/' || pathname === '/index.html'
+  const target = resolve(root, '.' + (index ? '/index.html' : pathname))
   const directory = resolve(root)
   if (!target.startsWith(directory + sep)) return new Response(null, { status: 403 })
   let body: Buffer
@@ -28,8 +31,7 @@ export async function serveWebDocument(request: Request, root: string): Promise<
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new Response(null, { status: 404 })
     throw error
   }
-  const content = pathname === '/' || pathname === '/index.html'
-    ? body.toString().replace('<head>', '<head>' + BOOT) : new Uint8Array(body)
+  const content = index ? body.toString().replace('<head>', '<head>' + (clientRoute ? '<base href="/">' : '') + BOOT) : new Uint8Array(body)
   return new Response(request.method === 'HEAD' ? null : content, {
     headers: { 'content-type': MIME[extname(target)] ?? 'application/octet-stream' },
   })
