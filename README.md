@@ -1,8 +1,8 @@
-# DSH Workbench
+# Steve
 
 English | [中文](README.zh.md)
 
-DSH Workbench pairs n8n’s Nod desktop interface with the DeepSeek Harness 0.2.3-alpha.3 runtime. The app opens Nod’s chat and scheduled tasks. Harness runs each conversation, tools, plugins and model requests on the selected Windows or Linux host. A remote host can continue working after the Windows app closes. [Swedish setup guide](WORKBENCH.sv.md).
+Steve is a Windows desktop assistant with an original avatar, n8n’s Nod interface and DeepSeek Harness 0.2.3-alpha.3 as its agent runtime. Each workspace has a main chat and separate task conversations. Run the agent on this computer or connect to a Linux host. [Download Steve for Windows](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/steve-v0.2.3-alpha.3.1/Steve-win-x64.zip) · [Swedish setup guide](WORKBENCH.sv.md).
 
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 

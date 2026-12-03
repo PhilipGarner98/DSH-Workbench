@@ -1,8 +1,8 @@
-# DSH Workbench
+# Steve
 
 [English](README.md) | 中文
 
-DSH Workbench 将 n8n 的 Nod 桌面界面与 DeepSeek Harness 0.2.3-alpha.3 运行时结合。应用打开 Nod 的聊天和任务视图，所选的 Windows 或 Linux 主机使用 Harness 运行会话、工具、插件与模型请求。关闭 Windows 应用后，远程主机可以继续执行任务。[瑞典语安装指南](WORKBENCH.sv.md)。
+Steve 是一款 Windows 桌面助手，采用原创头像、n8n 的 Nod 界面和 DeepSeek Harness 0.2.3-alpha.3 智能体运行时。每个工作区都有主对话和独立的任务对话。你可以在本机运行智能体，也可以连接 Linux 主机。[下载 Windows 版 Steve](https://github.com/PhilipGarner98/DSH-Workbench/releases/download/steve-v0.2.3-alpha.3.1/Steve-win-x64.zip) · [瑞典语安装指南](WORKBENCH.sv.md)。
 
 DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的开源 agent harness（智能体框架）。
 
