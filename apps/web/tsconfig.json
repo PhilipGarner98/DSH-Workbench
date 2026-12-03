@@ -25,6 +25,7 @@
   "exclude": [
     "src/nod",
     "tests/nod-tools.spec.tsx",
+    "tests/steve-settings.spec.tsx",
     "tests/nod-routes.spec.ts",
     "tests/device-pairing.e2e.ts",
     "tests/pairing-completion.e2e.ts",
