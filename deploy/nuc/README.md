@@ -1,4 +1,4 @@
-# Kör agenten på en Linux-NUC
+# Kör Steve på en Linux-NUC
 
 NUC:en äger agenten, konversationerna, schemat och arbetsfilerna. Skrivbordsappen på Windows ansluter till samma värd nästa gång du öppnar den. En skickad uppgift fortsätter när du stänger Windows-appen eller SSH-tunneln. Om agenten behöver ett godkännande väntar den tills du ansluter igen.
 
@@ -7,8 +7,8 @@ NUC:en äger agenten, konversationerna, schemat och arbetsfilerna. Skrivbordsapp
 Logga in som den vanliga användare som ska köra agenten. Det färdigbyggda paketet passar Linux x64 med glibc, exempelvis Ubuntu eller Debian på en Intel-NUC. Du behöver systemd med användartjänster, npm och Node 24 från 24.22.3 eller Node 26 från 26.13.1. Installationen hämtar versionslåsta paket från npm. Packa upp arkivet i en katalog där det kan ligga kvar.
 
 ```sh
-tar -xzf dsh-workbench-nuc-linux-x64.tar.gz
-cd dsh-workbench-nuc
+tar -xzf Steve-NUC-linux-x64.tar.gz
+cd Steve-NUC
 sh install.sh
 loginctl enable-linger "$(id -un)"
 ```
@@ -28,7 +28,7 @@ Tjänsten startar forkens byggda Harness-profil på `127.0.0.1:3080`. Den använ
 
 ## Uppdatera en befintlig NUC
 
-Värden levererar Nods gränssnitt till skrivbordsappen. Kör uppdateringen på NUC:en som samma användare som gjorde förra installationen. Packa upp det nya arkivet i en ny katalog som får ligga kvar. Vänta tills pågående arbete är klart och kör följande från den nya katalogen med `install.sh`.
+Värden levererar Steves gränssnitt till skrivbordsappen. Kör uppdateringen på NUC:en som samma användare som gjorde förra installationen. Packa upp det nya arkivet i en ny katalog som får ligga kvar. Vänta tills pågående arbete är klart och kör följande från den nya katalogen med `install.sh`.
 
 ```sh
 systemctl --user stop dsh-desk-host.service

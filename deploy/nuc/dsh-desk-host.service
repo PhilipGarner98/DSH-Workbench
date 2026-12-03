@@ -1,5 +1,5 @@
 [Unit]
-Description=DSH Workbench agent host
+Description=Steve agent host
 
 [Service]
 Type=exec

@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title DSH Workbench - SSH connection
+title Steve - SSH connection
 echo Enter the SSH address for your Linux host, for example user@my-nuc.
 echo Leave this window open while you use the desktop app. Ctrl+C disconnects.
 echo.

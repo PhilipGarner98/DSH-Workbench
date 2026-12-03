@@ -30,5 +30,5 @@ ln -sfnT "$repo" "$root/checkout"
 install -m 0644 "$repo/deploy/nuc/dsh-desk-host.service" "$units/dsh-desk-host.service"
 systemctl --user daemon-reload
 systemctl --user enable --now dsh-desk-host.service
-echo "DSH Workbench host enabled. To see the current login link after startup:"
+echo "Steve host enabled. To see the current login link after startup:"
 echo '  sed -n "s/^dsh web: //p" "$XDG_RUNTIME_DIR/dsh-desk-host/startup.log"'

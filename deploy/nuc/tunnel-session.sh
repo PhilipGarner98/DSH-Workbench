@@ -16,7 +16,7 @@ while [ "$tries" -lt 30 ]; do
     if [ -r "$log" ]; then
         url=$(sed -n "s|^dsh web: http://127\.0\.0\.1:[0-9]*/?token=|http://127.0.0.1:$local_port/?token=|p" "$log" | tail -n 1)
         if [ -n "$url" ]; then
-            printf 'Paste this private link into DSH Workbench:\n%s\n' "$url"
+            printf 'Paste this private link into Steve:\n%s\n' "$url"
             exec cat >/dev/null
         fi
     fi

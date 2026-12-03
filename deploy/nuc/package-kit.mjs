@@ -7,9 +7,9 @@ import { archiveFor, forkPackages } from './kit-contents.mjs'
 
 // The Linux installer and Windows app consume the same npm runtime payload.
 const repository = fileURLToPath(new URL('../../', import.meta.url))
-const archive = resolve(process.argv[2] ?? 'dsh-workbench-nuc-linux-x64.tar.gz')
+const archive = resolve(process.argv[2] ?? 'Steve-NUC-linux-x64.tar.gz')
 const stage = mkdtempSync(join(tmpdir(), 'workbench-kit-'))
-const kit = join(stage, 'dsh-workbench-nuc')
+const kit = join(stage, 'Steve-NUC')
 const deployment = join(repository, 'deploy/nuc')
 const { version, packageManager, engines } = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8'))
 const dependencies = { '@deepseek-ai/dsh': version, pnpm: packageManager.split('@').at(-1) }
@@ -25,8 +25,8 @@ try {
     for (const entry of required) {
       if (!existsSync(join(cwd, entry))) throw new Error(`Build ${manifest.name} before packaging: ${entry} is missing`)
     }
-    if (relativePath === 'apps/web' && !readFileSync(join(cwd, 'dist/index.html'), 'utf8').includes('name="dsh-workbench-client" content="nod"')) {
-      throw new Error('Rebuild apps/web before packaging: its output does not contain the Nod entry.')
+    if (relativePath === 'apps/web' && !readFileSync(join(cwd, 'dist/index.html'), 'utf8').includes('name="dsh-workbench-client" content="steve"')) {
+      throw new Error('Rebuild apps/web before packaging: its output does not contain the Steve entry.')
     }
     const packed = archiveFor(relativePath)
     execFileSync('pnpm', ['pack', '--out', join(kit, packed)], { cwd, stdio: 'inherit' })
