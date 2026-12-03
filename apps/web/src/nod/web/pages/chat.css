@@ -117,7 +117,7 @@
   -webkit-user-select: none;
   user-select: none;
 }
-.chat-page .thinking > .ob-glyph {
+.chat-page .thinking > .steve-avatar {
   flex: none;
 }
 .chat-page .message-arriving {
@@ -206,6 +206,10 @@
   width: var(--chat-action-size);
   min-width: var(--chat-action-size);
   height: var(--chat-action-size);
+}
+.composer-right > .transcribe-button {
+  width: auto;
+  padding-inline: 9px;
 }
 .stop-slot {
   display: inline-flex;
@@ -709,6 +713,9 @@ button.message-work:is(:hover, :focus-visible) {
 }
 .chat-page .message-grouped {
   margin-top: -4px;
+}
+.chat-page .message-assistant.message-grouped {
+  padding-inline-start: 40px;
 }
 .chat-page .message {
   position: relative;

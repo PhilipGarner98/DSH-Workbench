@@ -126,7 +126,7 @@ export function ScheduleRow({ schedule, onAsk, onOpenTask, defaultOpen = false }
         <div className="schedule-row-actions">
           {!schedule.timingLabel && <ScheduleEditor schedule={schedule} change={change} />}
           <Button variant="ghost" size="sm" onClick={() => onAsk(`Help me adjust schedule ${schedule.id}, named ${JSON.stringify(schedule.title)}. Ask what I want to change.`)}>
-            <Sparkles size={16} aria-hidden="true" />Ask Nod
+            <Sparkles size={16} aria-hidden="true" />Ask Steve
           </Button>
           <DeletePlan id={schedule.id} title={schedule.title} revision={schedule.revision} />
         </div>

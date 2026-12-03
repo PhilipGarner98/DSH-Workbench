@@ -51,7 +51,7 @@ import { conversationFiles } from '../components/attachment-card';
 import { ArtifactWorkspace } from '../components/artifact-drawer';
 import { PrivateEntryWorkspace } from '../components/private-entry';
 import { PhoneOfferCard } from '../components/phone-offer';
-import { BrandMark } from '../components/brand';
+import { BrandMark, SteveAvatar } from '../components/brand';
 import { FeedbackLauncher } from '../components/feedback-discovery';
 import { Button, Notice } from '../components/ui';
 import type { ModelSelection } from '../../shared/models';
@@ -66,7 +66,7 @@ import {
   suggestedTaskStatus,
 } from '../lib/chat-messages';
 import { formatDayLabel, isSameDay, useDateFormat } from '../lib/date-format';
-import { NodGlyph, Rise, prefersReducedMotion } from '../components/motion';
+import { Rise, prefersReducedMotion } from '../components/motion';
 import { LiveLine } from '../components/live-line';
 import { TaskChip, TaskLine, TaskStackCard } from '../components/task-stack';
 import { recordingSource } from '../lib/recording';
@@ -166,7 +166,7 @@ function Working({
   if (!thinking && !label && !receipt && routed)
     return (
       <div className="thinking">
-        <NodGlyph size={28} mode="thinking" />
+        <SteveAvatar size={28} mode="thinking" />
         <div className="working-details">
           <WorkLabel work={routed} mark={false} />
         </div>
@@ -175,7 +175,7 @@ function Working({
   if (!thinking && !label && !receipt && !found) return null;
   return (
     <div className="thinking" hidden={!thinking && !label && !receipt}>
-      <NodGlyph size={28} mode="thinking" />
+      <SteveAvatar size={28} mode="thinking" />
       <div className="working-details">
         <div className="working-text">
           <div hidden={!thinking}>
@@ -263,7 +263,7 @@ function SenderOffer({ apps, standalone }: { apps: string[]; standalone?: boolea
     </>
   );
   return standalone ? (
-    <article className="message message-assistant message-grouped" aria-label="Nod">
+    <article className="message message-assistant message-grouped" aria-label="Steve">
       <div className="task-suggestions">{content}</div>
     </article>
   ) : (
@@ -381,7 +381,7 @@ function TaskCards({
   return (
     <article
       className={`message message-assistant${grouped ? ' message-grouped' : ''}`}
-      aria-label="Nod"
+      aria-label="Steve"
       data-message-id={id}
       tabIndex={-1}
     >
@@ -481,7 +481,7 @@ export function Chat({
           : 'Choose a model to start chatting'}
       </h2>
       <Button variant="outline" asChild>
-        <a href="/?harness=1&models=1">Open {appPages['/settings/models']}</a>
+        <a href="/settings/models">Open {appPages['/settings/models']}</a>
       </Button>
     </div>
   );
@@ -3031,7 +3031,7 @@ export function Chat({
                         Try again
                       </Button>
                     )}
-                    {modelAdvice && <a href="/?harness=1&models=1">{appPages['/settings/models']}</a>}
+                    {modelAdvice && <a href="/settings/models">{appPages['/settings/models']}</a>}
                   </span>
                 </Notice>
               );
@@ -3039,7 +3039,7 @@ export function Chat({
           {spendingPaused && trust?.limit && (
             <Notice kind="info">
               You reached your {money(trust.limit.monthlyUsd)} monthly spending limit. Raise or
-              remove it in <a href="/usage">Usage</a>, or ask Nod here.
+              remove it in <a href="/usage">Usage</a>, or ask Steve here.
             </Notice>
           )}
           <div

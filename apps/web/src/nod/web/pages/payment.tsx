@@ -24,9 +24,9 @@ function PrivateFormFrame({
   return (
     <Element className={embedded ? 'credential-embedded' : 'credential-page'}>
       {!embedded && (
-        <a href="/" onClick={returnToChat} className="credential-brand" aria-label="Nod home">
+        <a href="/" onClick={returnToChat} className="credential-brand" aria-label="Steve home">
           <BrandMark />
-          <span>Nod</span>
+          <span>Steve</span>
         </a>
       )}
       {children}
@@ -94,7 +94,7 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
         }
       } catch {
         if (!controller.signal.aborted && version === updates.current)
-          setError('This payment request is unavailable. Ask Nod to check the checkout.');
+          setError('This payment request is unavailable. Ask Steve to check the checkout.');
       }
     };
     void refresh();
@@ -138,7 +138,7 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
     } catch {
       if (!controller.signal.aborted) {
         setStatus('uncertain');
-        setError('The result is not confirmed. Ask Nod to check the order before another attempt.');
+        setError('The result is not confirmed. Ask Steve to check the order before another attempt.');
         try {
           const result = await api<{ status: PaymentStatus; notEntered?: boolean }>(
             `${path}/status`,
@@ -183,14 +183,14 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
         {saving || status === 'entering' ? (
           <Loading label="Submitting your card…" />
         ) : status === 'submitted' ? (
-          <p>Nod will check the result and continue your task in the same conversation.</p>
+          <p>Steve will check the result and continue your task in the same conversation.</p>
         ) : notEntered ? (
           <p>
             No values were entered in this step. Return to chat if you want to start a new payment.
           </p>
         ) : status === 'uncertain' ? (
           <p>
-            The card may have reached the website. Ask Nod to check the order before another
+            The card may have reached the website. Ask Steve to check the order before another
             attempt.
           </p>
         ) : status === 'expired' ? (

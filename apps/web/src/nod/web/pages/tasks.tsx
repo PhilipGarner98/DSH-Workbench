@@ -536,7 +536,7 @@ export function Scheduled({
               <div className="schedule-empty-text">
                 <h2 id="schedule-empty-title">Create your first schedule</h2>
                 <p>
-                  Set up a reminder, a regular summary or a check-in. Nod will help you work out
+                  Set up a reminder, a regular summary or a check-in. Steve will help you work out
                   what to do and when.
                 </p>
               </div>
