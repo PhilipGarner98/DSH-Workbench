@@ -128,6 +128,11 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
   const { open, activeId } = useStore(state => state)
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'settings.open'))
   const { close, openSection } = actions
+  const [workbenchEntry] = useState(() => {
+    const search = new URLSearchParams(globalThis.location?.search)
+    if (search.get('harness') !== '1') return undefined
+    return search.get('models') === '1' ? 'models' : search.has('plugins') ? 'plugins' : undefined
+  })
   const [requestedOnboarding, setRequestedOnboarding] = useState<string | undefined>()
   const [completedOnboarding, setCompletedOnboarding] = useState<ReadonlySet<string>>(() => new Set())
   const [showRecovery, setShowRecovery] = useState(false)
@@ -138,6 +143,13 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
   // freshly localized text on locale change, and the trigger/header/close
   // seats re-render through their own outlets' subscriptions.
   const rows = useSections(s => s)
+  const openedModelSettings = useRef(false)
+  useEffect(() => {
+    if (workbenchEntry === 'models' && !openedModelSettings.current && rows.some(row => row.id === 'models')) {
+      openedModelSettings.current = true
+      openSection('models')
+    }
+  }, [workbenchEntry, rows, openSection])
   const desktopUpdate = useDesktopUpdate(state => state)
   const connectionState = useConnectionState(state => state)
   const previousConnectionState = useRef(connectionState)
@@ -149,7 +161,7 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
   })
   const onboardingStep = requestedOnboarding !== undefined
     ? onboardingSteps.find(step => step.id === requestedOnboarding)
-    : onboardingActive
+    : onboardingActive && workbenchEntry === undefined
       ? onboardingSteps.find(step => !completedOnboarding.has(step.id))
       : undefined
 

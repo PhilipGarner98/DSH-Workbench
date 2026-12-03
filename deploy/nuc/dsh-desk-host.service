@@ -1,0 +1,20 @@
+[Unit]
+Description=DSH Workbench agent host
+
+[Service]
+Type=exec
+WorkingDirectory=%h/.local/share/dsh-desk-host/workspace
+Environment="DSH_HOME=%h/.local/share/dsh-desk-host/data"
+Environment="PATH=%h/.local/share/dsh-desk-host/bin:/usr/local/bin:/usr/bin:/bin"
+Environment=DSH_DESK_PORT=3080
+ExecStart="%h/.local/share/dsh-desk-host/bin/node" "%h/.local/share/dsh-desk-host/bin/dsh.js" --profile web --host 127.0.0.1 --port ${DSH_DESK_PORT} --no-open
+Restart=always
+RestartSec=5
+UMask=0077
+RuntimeDirectory=dsh-desk-host
+RuntimeDirectoryMode=0700
+StandardOutput=truncate:%t/dsh-desk-host/startup.log
+StandardError=journal
+
+[Install]
+WantedBy=default.target

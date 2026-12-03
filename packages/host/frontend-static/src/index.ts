@@ -34,10 +34,13 @@ export const inject = ['webServer', 'connection']
 export interface Config {
   /** Absolute path of index.html inside the dist root. */
   distIndex: string
+  /** Additional page paths owned by the client router and admitted as index requests. */
+  indexRoutes?: string[]
 }
 
 export const Config: z<Config> = z.object({
   distIndex: z.string().required(),
+  indexRoutes: z.array(z.string()).default([]),
 })
 
 const HTML_MIME = 'text/html; charset=utf-8'
@@ -130,22 +133,26 @@ async function serveStatic(
 export function apply(ctx: Context, config: Config): void {
   const distIndex = config.distIndex
   const distRoot = dirname(distIndex)
+  const routes = new Set(config.indexRoutes)
+  const isIndex = (url: URL): boolean => {
+    const target = resolve(normalize(join(distRoot, decodeURIComponent(url.pathname))))
+    return target === distRoot || target === distIndex || routes.has(url.pathname)
+  }
   ctx.effect(() => ctx.webServer.registerFallback({
-    auth: (request) => {
-      const target = resolve(normalize(join(distRoot, decodeURIComponent(request.url.pathname))))
-      return target === distRoot || target === distIndex ? 'required' : 'anonymous'
-    },
+    auth: request => isIndex(request.url) ? 'required' : 'anonymous',
     resource: (request, peer) => {
       request.signal.throwIfAborted()
-      const target = resolve(normalize(join(distRoot, decodeURIComponent(new URL(request.url).pathname))))
-      if (target !== distRoot && target !== distIndex) return serveStatic(request, distRoot, distIndex)
+      const url = new URL(request.url)
+      if (!isIndex(url)) return serveStatic(request, distRoot, distIndex)
       // WebServer admits every index request before invoking this resource.
       const pagePeer = peer as PeerScope
       const render = (html: string): string => {
         request.signal.throwIfAborted()
         pagePeer.signal.throwIfAborted()
+        const depth = routes.has(url.pathname) ? url.pathname.split('/').length - 2 : 0
+        const base = depth > 0 ? '../'.repeat(depth) : './'
         return ctx.webServer.renderIndex(html, pagePeer)
-          .replace(/<head(?:\s[^>]*)?>/i, open => `${open}<base href="./">`)
+          .replace(/<head(?:\s[^>]*)?>/i, open => `${open}<base href="${base}">`)
       }
       return serveStatic(request, distRoot, distIndex, render)
     },
