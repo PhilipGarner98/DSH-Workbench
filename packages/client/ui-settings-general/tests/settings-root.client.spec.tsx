@@ -578,6 +578,22 @@ it('renders the notice row before the launcher row and opens the requested secti
   expect(screen.getByTestId('section-account')).toBeTruthy()
 })
 
+it('opens a linked model setup when its section arrives on a fresh Workbench profile', () => {
+  const original = window.location.href
+  window.history.replaceState(null, '', '/?harness=1&models=1')
+  try {
+    const { bump } = mount({ rows: [], onboardingActive: true })
+    expect(screen.queryByTestId('section-models')).toBeNull()
+    bump([{ id: 'models', order: 10, label: 'Models' }])
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    bump([{ id: 'models', order: 10, label: 'Models' }])
+    expect(screen.queryByTestId('section-models')).toBeNull()
+  } finally {
+    window.history.replaceState(null, '', original)
+  }
+})
+
 it('hides the notice row in the collapsed rail and keeps the same node', () => {
   const { setWide } = mount()
   const notice = screen.getByText('Account notice').parentElement!
