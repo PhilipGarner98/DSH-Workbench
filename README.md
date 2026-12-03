@@ -1,6 +1,8 @@
-# DeepSeek Harness
+# DSH Workbench
 
 English | [中文](README.zh.md)
+
+DSH Workbench pairs n8n’s Nod desktop interface with the DeepSeek Harness 0.2.3-alpha.3 runtime. The app opens Nod’s chat and scheduled tasks. Harness runs each conversation, tools, plugins and model requests on the selected Windows or Linux host. A remote host can continue working after the Windows app closes. [Swedish setup guide](WORKBENCH.sv.md).
 
 DeepSeek Harness (`dsh`) is an open-source agent harness developed by [DeepSeek AI](https://deepseek.com).
 
@@ -16,29 +18,16 @@ Review the [safety notice](SAFETY.md) before running the project.
 
 ## Run
 
-### Run from `npm`
+<a id="run-from-source"></a>
 
-Install `Node.js`, then run:
+### Run the desktop fork
 
-```sh
-npx @deepseek-ai/dsh web
-```
-
-The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it in the default browser for a local launch. An SSH launch only prints the host URL because the SSH client or editor owns the local forwarded address. Pass `--no-open` to run the server without opening a browser. See [Web UI guide](docs/user/guide/index.md).
-
-### Run from source
-
-To run from a repository checkout:
+From a checkout of this fork, use Node.js 24.22.3 and pnpm 11.28.5.
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
-pnpm install
-pnpm run build
-pnpm dsh web
+pnpm install --frozen-lockfile
+pnpm run dev:desktop
 ```
-
-`pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
 
 ## Community and support
 
