@@ -1,5 +1,5 @@
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Chat } from './web/pages/chat'
 import { ChatSkeleton } from './web/components/startup'
@@ -16,7 +16,12 @@ import { initializeTheme } from './web/lib/theme'
 import { initializeFocusVisibility } from './web/lib/focus'
 import { navigate, subscribeNavigation } from './web/lib/navigation'
 import { readUiPreference, writeUiPreference } from './web/lib/ui-preferences'
-import { selectWorkspace, setResolvedWorkspace, workspaceSelection } from './routes'
+import { isSettingsPage } from './web/lib/settings-sections'
+import { useBrowserNotifications } from './web/hooks/use-browser-notifications'
+import { resolveBrowserRegion, setDateFormat } from './web/lib/date-format'
+import { useSpokenReplies } from './speech-playback'
+import type { AccountPreferences } from './shared/account'
+import { setResolvedWorkspace, workspaceSelection } from './routes'
 import type { AccountTheme, AccountUser } from './shared/account'
 import './styles.css'
 
@@ -25,44 +30,8 @@ const Apps = lazy(() => import('./harness-tools').then(module => ({ default: mod
 const Usage = lazy(() => import('./harness-tools').then(module => ({ default: module.HarnessUsage })))
 interface Workspace { id: string; title: string; path: string }
 interface WorkspaceList { workspaces: Workspace[]; defaultWorkspaceId: string }
-const nativeModels = '/?harness=1&models=1'
+const Settings = lazy(() => import('./settings').then(module => ({ default: module.SteveSettings })))
 const nativeCaption = 'dshDesktopBoot' in window
-
-function Settings({ workspaces, selected, theme, onTheme }: {
-  workspaces: Workspace[]
-  selected: string
-  theme: AccountTheme
-  onTheme(theme: AccountTheme): Promise<void>
-}) {
-  const [error, setError] = useState('')
-  return <section className="page workbench-settings">
-    <div className="page-title-row"><h1 className="page-title">Settings</h1></div>
-    <div className="workbench-setting">
-      <label htmlFor="active-workspace">Workspace</label>
-      <select id="active-workspace" value={selected} onChange={event => selectWorkspace(event.target.value)}>
-        {workspaces.map(w => <option key={w.id} value={w.id}>{w.title || w.path}</option>)}
-      </select>
-      <small>{workspaces.find(w => w.id === selected)?.path}</small>
-    </div>
-    <div className="workbench-setting">
-      <label htmlFor="appearance">Appearance</label>
-      <select id="appearance" value={theme} onChange={async (event) => {
-        try { await onTheme(event.target.value as AccountTheme); setError('') }
-        catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) }
-      }}>
-        <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
-      </select>
-      {error && <Notice>{error}</Notice>}
-    </div>
-    <div className="workbench-setting">
-      <h2>DeepSeek Harness</h2>
-      <div className="workbench-actions">
-        <Button asChild variant="outline"><a href={nativeModels}>Models and providers</a></Button>
-        <Button asChild variant="outline"><a href="/?harness=1">Open Harness client</a></Button>
-      </div>
-    </div>
-  </section>
-}
 
 function WorkSurface({ user, workspaces, selected, theme, onTheme }: {
   user: AccountUser
@@ -78,6 +47,15 @@ function WorkSurface({ user, workspaces, selected, theme, onTheme }: {
   const [requested, setRequested] = useState<{ id: string; text: string }>()
   const task = new URLSearchParams(location.search).get('threadId')
   const { state, streams, connected, refresh, error } = useAppState(user.id)
+  const previous = useRef('/')
+  const preferences = usePageData<AccountPreferences>('/api/preferences')
+  useEffect(() => {
+    resolveBrowserRegion()
+    if (preferences.data) setDateFormat(preferences.data)
+  }, [preferences.data])
+  const settingsOpen = isSettingsPage(path)
+  useBrowserNotifications(user.id, state)
+  useSpokenReplies(user.id, state)
   const unread = useChatUnread(user.id, state)
   useLayoutEffect(() => subscribeNavigation(() => setPath(location.pathname)), [])
   useEffect(() => { writeUiPreference('nod.sidebar', collapsed ? 'collapsed' : 'expanded') }, [collapsed])
@@ -88,7 +66,8 @@ function WorkSurface({ user, workspaces, selected, theme, onTheme }: {
   }, [])
   const navigatePage = (destination: string) => {
     // Switching out of a task must also release its EventSource and in-memory draft.
-    if (task || destination.startsWith('/settings/models')) location.assign(destination.startsWith('/settings/models') ? nativeModels : destination)
+    if (!settingsOpen && isSettingsPage(destination)) previous.current = path
+    if (task) location.assign(destination)
     else navigate(destination)
   }
   const ask = (text: string) => { setRequested({ id: randomUUID(), text }); navigate('/') }
@@ -97,11 +76,11 @@ function WorkSurface({ user, workspaces, selected, theme, onTheme }: {
   return <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
     {nativeCaption && <><div className="desktop-titlebar" aria-hidden="true" /><DesktopToolbar actionsRef={setTitleActions} /></>}
     <a className="skip-link" href="#workspace">Skip to content</a>
-    <Sidebar path={path} collapsed={collapsed} unreadCount={unread.count} unreadPending={unread.pending}
+    {!settingsOpen && <Sidebar path={path} collapsed={collapsed} unreadCount={unread.count} unreadPending={unread.pending}
       onToggle={() => setCollapsed(!collapsed)} onNavigate={navigatePage} actionsRef={setActions}
-      presence={presence || undefined} account={{ onSettings: () => navigatePage('/settings') }} />
+      presence={presence || undefined} account={{ onSettings: () => navigatePage('/settings') }} />}
     <div className="workspace-frame">
-      <SidebarToggle collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+      {!settingsOpen && <SidebarToggle collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />}
       <div className="workspace-body">
         <main id="workspace" className="main-workspace" tabIndex={-1}>
           {task && path === '/' && <div className="workbench-task-heading">
@@ -121,10 +100,12 @@ function WorkSurface({ user, workspaces, selected, theme, onTheme }: {
               onOpenTask={id => location.assign('/?threadId=' + encodeURIComponent(id))} />}
             {path === '/apps' && <Apps />}
             {path === '/usage' && <Usage />}
-            {!['/', '/tasks', '/apps', '/usage', '/settings'].includes(path) && <section className="empty-state">
+            {!settingsOpen && !['/', '/tasks', '/apps', '/usage'].includes(path) && <section className="empty-state">
               <h1>This page isn’t here.</h1><Button variant="outline" onClick={() => navigatePage('/')}>Back to chat</Button>
             </section>}
-            {path === '/settings' && <Settings workspaces={workspaces} selected={selected} theme={theme} onTheme={onTheme} />}
+            {settingsOpen && <Settings path={path} navigate={navigatePage} onBack={() => navigatePage(previous.current)}
+              ownerId={user.id} state={state} refresh={refresh} workspaces={workspaces}
+              selected={selected} theme={theme} onTheme={onTheme} />}
           </Suspense>
           {state && (error || !connected) && <div className="connection-notice"><Notice kind={error ? 'error' : 'info'}>{error || 'Reconnecting…'}</Notice></div>}
         </main>
@@ -149,7 +130,7 @@ function WorkspaceHost({ user, theme, onTheme }: {
     }
     setResolvedWorkspace(selected)
   }, [selected])
-  if (!list.data && !list.error) return <Loading label="Opening Nod…" />
+  if (!list.data && !list.error) return <Loading label="Opening Steve…" />
   if (!list.data || !selected)
     return <main className="initial-loading"><Notice>{list.error || 'The Harness workspace could not be opened.'}</Notice>
       <Button variant="outline" onClick={() => void list.refresh()}>Try again</Button></main>
@@ -158,7 +139,7 @@ function WorkspaceHost({ user, theme, onTheme }: {
 
 function App() {
   const session = useSession()
-  if (session.loading) return <Loading label="Opening Nod…" />
+  if (session.loading) return <Loading label="Opening Steve…" />
   const account = session.session
   if (!account?.user || !account.settings)
     return <main className="initial-loading"><Notice>{session.error || 'The Harness host could not be opened.'}</Notice>
@@ -170,11 +151,10 @@ function App() {
 initializeTheme()
 if (nativeCaption) document.documentElement.dataset.desktop = 'true'
 initializeFocusVisibility()
-if (location.pathname === '/settings/models') location.replace(nativeModels)
-else if (!['/','/index.html','/settings','/tasks','/apps','/usage'].includes(location.pathname)) location.replace('/')
+if (!isSettingsPage(location.pathname) && !['/', '/index.html', '/tasks', '/apps', '/usage'].includes(location.pathname)) location.replace('/')
 else {
   if (location.pathname === '/index.html') history.replaceState(null, '', '/' + location.search + location.hash)
   const root = document.getElementById('root')
-  if (!root) throw new Error('Nod: root element is missing')
+  if (!root) throw new Error('Steve: root element is missing')
   createRoot(root).render(<App />)
 }

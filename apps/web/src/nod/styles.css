@@ -57,11 +57,23 @@
 @import './web/components/sidebar-toggle.css';
 @import './web/components/action-menu.css';
 @import './web/components/tooltip.css';
-.workbench-settings { width: min(100%, 840px); margin-inline:auto; padding:24px clamp(16px,5vw,56px); overflow:auto; }
-.workbench-setting { padding-block:24px; border-bottom:1px solid var(--border); display:grid; gap:10px; }
-.workbench-setting :is(label,h2) { font:600 16px var(--font-sans); margin:0; }
-.workbench-setting select { appearance:auto; color:var(--foreground); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px 12px; max-width:32rem; }
-.workbench-setting small { color:var(--muted-foreground); overflow-wrap:anywhere; }
+/* Keep native selects consistent with the original settings forms. */
+.steve-settings :is(select, input[type="time"], input[type="number"], textarea) {
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  max-width: min(60%, 30rem);
+  padding: 6px 10px;
+  color: var(--foreground);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  font: inherit;
+}
+.steve-settings .steve-instructions { display: block; width: 100%; max-width: 100%; margin-top: 12px; resize: vertical; }
+.steve-settings .steve-inline-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.steve-inline-controls input { width: 7rem; }
+.steve-workspace-path { overflow-wrap: anywhere; }
+.steve-settings .account-settings-actions { flex-wrap: wrap; }
 .workbench-actions, .workbench-task-heading { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
 .workbench-task-heading { padding:8px 16px; }
 
