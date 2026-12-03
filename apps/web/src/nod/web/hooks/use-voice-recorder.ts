@@ -22,7 +22,7 @@ interface Capture {
   notice?: string;
 }
 
-const durationLimit = 5 * 60_000;
+const defaultDurationLimit = 5 * 60_000;
 const byteLimit = 20 * 1024 * 1024;
 const microphonePreference = 'nod.microphone';
 
@@ -52,7 +52,7 @@ function discardCapture(capture: Capture) {
   }
 }
 
-async function waveRecording(file: File, context: AudioContext) {
+async function waveRecording(file: File, context: AudioContext, durationLimit: number) {
   const decoded = await context.decodeAudioData(await file.arrayBuffer());
   const frames = Math.min(Math.ceil(decoded.duration * 16_000), durationLimit * 16);
   if (!frames) throw new Error('No audio was recorded.');
@@ -102,7 +102,7 @@ function microphoneError(error: unknown) {
   return 'The recording could not start. Check your microphone and try again.';
 }
 
-export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled = true) {
+export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled = true, durationLimit = defaultDurationLimit) {
   const [phase, setPhase] = useState<RecordingPhase>('idle');
   const [recording, setRecording] = useState<Recording | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -128,6 +128,8 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
   const phaseRef = useRef<RecordingPhase>('idle');
   const currentScope = useRef(scope);
   const currentFormat = useRef(targetFormat);
+  const recordingDurationLimit = useRef(durationLimit);
+  const encodedWav = useRef<File | null>(null);
   const currentEnabled = useRef(enabled);
   const enabledVersion = useRef(0);
   currentScope.current = scope;
@@ -135,7 +137,8 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
   if (currentEnabled.current !== enabled) enabledVersion.current++;
   currentEnabled.current = enabled;
   const supported =
-    typeof MediaRecorder !== 'undefined' &&
+    typeof window !== 'undefined' && window.isSecureContext &&
+    typeof MediaRecorder !== 'undefined' && typeof AudioContext !== 'undefined' && typeof OfflineAudioContext !== 'undefined' &&
     typeof navigator !== 'undefined' &&
     Boolean(navigator.mediaDevices?.getUserMedia);
 
@@ -222,6 +225,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
     conversionContext.current = null;
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     previewUrl.current = null;
+    encodedWav.current = null;
     recordingValue.current = null;
   }
 
@@ -243,7 +247,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
   async function prepare(format = currentFormat.current) {
     const value = recordingValue.current;
     if (!value) return null;
-    if (format !== 'wav' || value.file.type === 'audio/wav') {
+    if (format !== 'wav' || value.file === encodedWav.current) {
       changePhase('preview');
       return value.file;
     }
@@ -255,8 +259,9 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
     try {
       context = new AudioContext();
       conversionContext.current = context;
-      const file = await waveRecording(value.file, context);
+      const file = await waveRecording(value.file, context, recordingDurationLimit.current);
       if (operation !== generation.current || account !== requestAccountVersion()) return null;
+      encodedWav.current = file;
       preserveRecordingSource(file, value.file);
       const url = URL.createObjectURL(file);
       URL.revokeObjectURL(value.url);
@@ -268,7 +273,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
     } catch {
       if (operation === generation.current) {
         setError(
-          'Your recording could not be prepared. Send to try again, or record a new message.',
+          'Your recording could not be prepared. Try transcribing again or record a new clip.',
         );
         changePhase('preview');
       }
@@ -282,7 +287,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
   function stop() {
     const capture = active.current;
     if (!capture || phaseRef.current !== 'recording') return;
-    capture.duration = Math.min(performance.now() - capture.started, durationLimit);
+    capture.duration = Math.min(performance.now() - capture.started, recordingDurationLimit.current);
     changePhase('finishing');
     setElapsed(capture.duration);
     setLevel(0);
@@ -324,6 +329,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
       setError('This browser cannot record audio. Try another browser.');
       return;
     }
+    recordingDurationLimit.current = durationLimit;
     const operation = ++generation.current;
     const account = requestAccountVersion();
     const startedScope = currentScope.current;
@@ -454,7 +460,7 @@ export function useVoiceRecorder(scope?: string, targetFormat?: 'wav', enabled =
         const duration = performance.now() - capture.started;
         setElapsed(Math.min(duration, durationLimit));
         if (duration >= durationLimit) {
-          capture.notice = 'Recording stopped at 5 minutes. Listen before sending.';
+          capture.notice = 'Recording reached the recognizer’s duration limit.';
           stop();
           return;
         }
